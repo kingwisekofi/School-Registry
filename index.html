@@ -671,10 +671,10 @@
               </div>
 
               <div class="pt-3 flex items-center justify-between border-t border-slate-100">
-                <button type="button" onclick="openFirebaseConfigModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-950 underline cursor-pointer">
+                <button type="button" id="settings-firebase-btn" onclick="openFirebaseConfigModal()" class="hidden text-xs font-semibold text-slate-600 hover:text-slate-950 underline cursor-pointer">
                   Configure Firebase Realtime Cloud Sync
                 </button>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                <button type="submit" class="ml-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
                   <i class="fa-solid fa-floppy-disk mr-1.5 text-amber-400"></i> Save School Profile
                 </button>
               </div>
@@ -1510,6 +1510,10 @@
     }
 
     function switchTab(tabName) {
+      if (!window.isMasterMode && window.appMode === 'bursar' && tabName === 'settings') {
+        showToast('Access restricted: Bursar role cannot view School Profile & PINs.', 'error');
+        return;
+      }
       const tabs = ['dashboard', 'students', 'fees', 'classes', 'exports', 'settings'];
       const titles = {
         dashboard: ['Executive Dashboard', 'Real-time school enrollment metrics, fee collections & financial health'],
@@ -1983,6 +1987,10 @@
     }
 
     function openFirebaseConfigModal() {
+      if (!window.isMasterMode) {
+        showToast('Cloud database configuration is managed by the System Administrator.', 'error');
+        return;
+      }
       const saved = localStorage.getItem('wfis_saas_firebase_cfg');
       if (saved) {
         document.getElementById('firebase-config-input').value = saved;
@@ -2072,10 +2080,28 @@
 
       // Enforce Bursar Role Restrictions (cannot edit school settings/PINs, teachers, or wipe data)
       document.getElementById('nav-settings').classList.toggle('hidden', isBursar);
+      if (isBursar) {
+        const settingsTab = document.getElementById('tab-settings');
+        if (settingsTab && !settingsTab.classList.contains('hidden')) {
+          switchTab('dashboard');
+        }
+      }
       document.getElementById('topbar-share-btn').classList.toggle('hidden', isBursar);
       document.getElementById('edit-teacher-top-btn').classList.toggle('hidden', isBursar);
       document.getElementById('restore-json-label').classList.toggle('hidden', isBursar);
       document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar);
+
+      // Lock Firebase Configuration strictly to Super-Admin Master Mode
+      const settingsFbBtn = document.getElementById('settings-firebase-btn');
+      if (settingsFbBtn) settingsFbBtn.classList.toggle('hidden', !window.isMasterMode);
+
+      const cloudPill = document.getElementById('cloud-status-pill');
+      if (cloudPill) {
+        cloudPill.disabled = !window.isMasterMode;
+        cloudPill.classList.toggle('cursor-pointer', window.isMasterMode);
+        cloudPill.classList.toggle('cursor-default', !window.isMasterMode);
+        cloudPill.title = window.isMasterMode ? 'Configure Firebase Cloud Sync' : 'Live Cloud Sync Active';
+      }
 
       document.querySelectorAll('.currency-label').forEach(el => {
         el.textContent = p.currency || 'GHS';
