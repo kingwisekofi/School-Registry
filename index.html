@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Registry & Fee Management Portal | Multi-Tenant SaaS</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for One-Click Excel (.xlsx) Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter, Plus Jakarta Sans & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-receipt-area, #printable-receipt-area * { visibility: visible !important; }
+      #printable-receipt-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 20px !important;
+        background: white !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== SECURITY GATE: MASTER & ISOLATED SCHOOL LOCK SCREEN ==================== -->
+  <div id="security-gate-overlay" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Gate Header -->
+      <div id="gate-header-banner" class="bg-slate-900 text-white p-6 text-center relative overflow-hidden">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center text-2xl mx-auto mb-3 shadow-lg">
+          <i id="gate-icon" class="fa-solid fa-shield-halved"></i>
+        </div>
+        <span id="gate-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-amber-400/15 text-amber-400 border border-amber-400/30 mb-2">
+          <i class="fa-solid fa-lock"></i> Secure Portal Gate
+        </span>
+        <h2 id="gate-title" class="font-display font-extrabold text-xl text-white tracking-tight">School Registry Portal</h2>
+        <p id="gate-subtitle" class="text-xs text-slate-400 mt-1">Enter authorized access PIN to unlock workspace</p>
+      </div>
+
+      <!-- Suspended Notice State -->
+      <div id="gate-suspended-view" class="hidden p-7 text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl mx-auto">
+          <i class="fa-solid fa-ban"></i>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-lg text-slate-900">Portal Temporarily Suspended</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Access to <strong id="suspended-school-name" class="text-slate-900">this school's</strong> registry portal is currently paused. Please contact the System Administrator to restore active service.
+          </p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 font-mono">
+          Tenant ID: <span id="suspended-school-slug" class="font-bold text-slate-800">-</span>
+        </div>
+      </div>
+
+      <!-- Unlock Form State -->
+      <form id="gate-unlock-form" onsubmit="handleGateUnlock(event)" class="p-6 space-y-4">
+        <!-- Role Selector (Shown only in Isolated School Mode) -->
+        <div id="gate-role-selector-box" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Select Staff Access Role</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="gate-role" value="admin" checked onchange="onGateRoleChange()" class="peer sr-only" />
+              <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white text-slate-700 text-center transition">
+                <i class="fa-solid fa-user-tie text-xs mb-0.5 block"></i>
+                <span class="text-xs font-bold block">Admin / Head</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="gate-role" value="bursar" onchange="onGateRoleChange()" class="peer sr-only" />
+              <div class="p-2.5 rounded-xl border border-slate-200 peer-checked:border-emerald-700 peer-checked:bg-emerald-700 peer-checked:text-white text-slate-700 text-center transition">
+                <i class="fa-solid fa-cash-register text-xs mb-0.5 block"></i>
+                <span class="text-xs font-bold block">Bursar Desk</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label id="gate-pin-label" class="block text-xs font-bold text-slate-700 mb-1.5">Master Super-Admin PIN</label>
+          <input type="password" id="gate-pin-input" required autocomplete="off" placeholder="Enter PIN" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center font-mono text-lg tracking-widest focus:outline-none focus:border-slate-900" />
+          <p id="gate-hint-text" class="text-[11px] text-slate-500 mt-2 text-center bg-slate-50 py-1.5 px-3 rounded-lg border border-slate-200/70">
+            Default Master PIN: <span class="font-mono font-bold text-slate-800">9999</span> (Change anytime in Master Console)
+          </p>
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-unlock-keyhole text-amber-400"></i>
+          <span id="gate-submit-text">Unlock Portal</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row hidden">
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between shadow-md sticky top-0 z-30">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-extrabold text-lg shrink-0">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="mobile-school-name" class="font-display font-bold text-sm tracking-wide leading-tight truncate">WISE FOCUS</h1>
+          <p id="mobile-school-sub" class="text-[11px] text-amber-400 font-medium truncate">International School</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Master-Only Mobile Switcher Button -->
+        <button id="mobile-master-btn" onclick="openSchoolSwitcherModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-crown"></i>
+        </button>
+        <button onclick="lockCurrentSession()" title="Lock Session" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer">
+          <i class="fa-solid fa-lock"></i>
+        </button>
+        <button onclick="toggleMobileSidebar()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-900 text-slate-200 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl shrink-0">
+      <div class="overflow-y-auto">
+        <!-- Active School Brand & Access Tier Badge -->
+        <div class="p-5 border-b border-slate-800">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
+              <i class="fa-solid fa-graduation-cap text-xl"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span id="sidebar-school-slug" class="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full truncate">wise-focus</span>
+                <button onclick="lockCurrentSession()" title="Lock Screen" class="text-[11px] text-slate-400 hover:text-rose-400 font-semibold transition cursor-pointer shrink-0">
+                  <i class="fa-solid fa-lock mr-0.5"></i> Lock
+                </button>
+              </div>
+              <h1 id="sidebar-school-name" class="font-display font-extrabold text-sm text-white leading-snug tracking-tight mt-1.5 line-clamp-2">Wise Focus International School</h1>
+            </div>
+          </div>
+
+          <!-- Academic Period & Isolation / Master Status -->
+          <div class="mt-4 pt-3 border-t border-slate-800/90 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span id="sidebar-term-badge"><i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>2026/2027 • Term 1</span>
+              <span id="sidebar-mode-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold uppercase text-[10px]">Admin</span>
+            </div>
+
+            <!-- Isolated School Security Indicator (Visible ONLY to Isolated Schools) -->
+            <div id="isolated-tenant-badge" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 border border-slate-700/80 text-[11px] font-semibold text-emerald-400 flex items-center justify-between">
+              <span><i class="fa-solid fa-shield-halved mr-1.5"></i> Isolated School Tenant</span>
+              <i class="fa-solid fa-lock text-slate-400"></i>
+            </div>
+
+            <!-- Super-Admin Master Console Button (Visible ONLY when unlocked as Master Super-Admin) -->
+            <button id="master-portfolio-btn" onclick="openSchoolSwitcherModal()" class="hidden w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 border border-indigo-400/30 text-xs font-bold text-white flex items-center justify-between shadow-md transition cursor-pointer">
+              <span><i class="fa-solid fa-crown text-amber-300 mr-1.5"></i> Master School Portfolio</span>
+              <span id="sidebar-tenant-count" class="px-2 py-0.5 rounded-md bg-slate-950/60 text-amber-300 text-[10px] font-mono">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-4 space-y-1">
+          <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">School Operations</p>
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-slate-800 text-white shadow-sm border border-slate-700/60">
+            <i class="fa-solid fa-chart-pie w-5 text-amber-400"></i>
+            <span>Executive Dashboard</span>
+          </button>
+          <button onclick="switchTab('students')" id="nav-students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-user-graduate w-5 text-slate-400"></i>
+            <span>Master Student Registry</span>
+          </button>
+          <button onclick="switchTab('fees')" id="nav-fees" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-file-invoice-dollar w-5 text-slate-400"></i>
+            <span>Fee Ledger & Receipts</span>
+          </button>
+          <button onclick="switchTab('classes')" id="nav-classes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-chalkboard-user w-5 text-slate-400"></i>
+            <span>Classes & Fee Structure</span>
+          </button>
+
+          <p class="px-3 pt-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Administration & Cloud</p>
+          <button onclick="switchTab('exports')" id="nav-exports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-file-excel w-5 text-emerald-400"></i>
+            <span>Excel Exports & Backup</span>
+          </button>
+          <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-sliders w-5 text-amber-400"></i>
+            <span>School Profile & PINs</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Quick Action -->
+      <div class="p-4 border-t border-slate-800 space-y-2.5 bg-slate-950/40">
+        <button onclick="openPaymentModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-plus-circle"></i> Record Fee Payment
+        </button>
+        <p id="sidebar-motto" class="text-center text-[11px] text-slate-400 italic truncate">"Wisdom, Integrity & Excellence"</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- Super-Admin Master Portfolio Top Banner (Visible ONLY in Master Mode) -->
+      <div id="super-admin-top-banner" class="hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white px-6 py-2.5 border-b border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
+            <i class="fa-solid fa-crown mr-1"></i> Super Admin • Master Access
+          </span>
+          <span class="text-slate-300 hidden sm:inline">Viewing Tenant: <strong id="master-banner-school-name" class="text-white">Wise Focus International School</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openSchoolSwitcherModal()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-building-columns"></i> Switch / Enroll Schools (<span id="master-banner-count">1</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Top Bar with Cloud Sync Status & Share School Link -->
+      <div class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 sticky top-0 z-20">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 id="page-title" class="font-display font-bold text-lg sm:text-xl text-slate-900">Executive Dashboard</h2>
+            <!-- Access Mode Badge -->
+            <span id="topbar-access-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+              <i class="fa-solid fa-lock text-amber-600"></i> Isolated Tenant Locked
+            </span>
+            <!-- Cloud Sync Live Status Pill -->
+            <button onclick="openFirebaseConfigModal()" id="cloud-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
+              <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="cloud-status-text">Local Mode (Offline Ready)</span>
+            </button>
+          </div>
+          <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Real-time school enrollment metrics, fee collections & financial health</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="topbar-share-btn" onclick="openShareSchoolModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Copy direct link or send WhatsApp invite to school head/bursar">
+            <i class="fa-solid fa-share-nodes text-amber-600"></i> Share Staff Links
+          </button>
+          <button onclick="exportMasterExcel()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-file-excel"></i> Export Excel
+          </button>
+          <button onclick="openStudentModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+            <i class="fa-solid fa-user-plus text-amber-400"></i> Enroll Student
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Content Container -->
+      <div class="p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ==================== TAB 1: EXECUTIVE DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="space-y-6">
+          <!-- KPI Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            <!-- Total Enrolled -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Enrolled</span>
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center">
+                  <i class="fa-solid fa-users text-lg"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <h3 id="kpi-total-students" class="font-display font-extrabold text-3xl text-slate-900">0</h3>
+                <span class="text-xs font-medium text-slate-500">Active Pupils</span>
+              </div>
+              <p id="kpi-gender-split" class="text-xs text-slate-500 mt-2">0 Boys • 0 Girls</p>
+            </div>
+
+            <!-- Expected Fees -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expected Term Fees</span>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i class="fa-solid fa-coins text-lg"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-1.5">
+                <span class="currency-label text-xs font-bold text-slate-400">GHS</span>
+                <h3 id="kpi-expected-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-slate-900">0.00</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Total billed across all grades</p>
+            </div>
+
+            <!-- Total Collected -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Collected</span>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i class="fa-solid fa-circle-check text-lg"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-1.5">
+                <span class="currency-label text-xs font-bold text-emerald-600">GHS</span>
+                <h3 id="kpi-collected-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-emerald-700">0.00</h3>
+              </div>
+              <div class="mt-2 flex items-center gap-2">
+                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="kpi-collection-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="kpi-collection-rate" class="text-xs font-bold text-emerald-700">0%</span>
+              </div>
+            </div>
+
+            <!-- Outstanding Balance -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Outstanding Arrears</span>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-1.5">
+                <span class="currency-label text-xs font-bold text-rose-500">GHS</span>
+                <h3 id="kpi-outstanding-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-rose-600">0.00</h3>
+              </div>
+              <p id="kpi-owing-count" class="text-xs text-slate-500 mt-2">0 students with balance due</p>
+            </div>
+          </div>
+
+          <!-- Two-Column Dashboard Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Recent Fee Transactions -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                  <h3 class="font-display font-bold text-base text-slate-900">Recent Fee Transactions</h3>
+                  <p class="text-xs text-slate-500">Latest tuition & school fee receipts issued</p>
+                </div>
+                <button onclick="switchTab('fees')" class="text-xs font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1 cursor-pointer">
+                  View Ledger <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+              <div class="overflow-x-auto flex-1">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/70">
+                      <th class="py-3 px-5">Receipt #</th>
+                      <th class="py-3 px-4">Student</th>
+                      <th class="py-3 px-4">Method</th>
+                      <th class="py-3 px-4 text-right">Amount</th>
+                      <th class="py-3 px-5 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboard-recent-payments" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Enrollment Breakdown by Grade Level -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="font-display font-bold text-base text-slate-900">Enrollment by Grade</h3>
+                    <p class="text-xs text-slate-500">Distribution across classes</p>
+                  </div>
+                  <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center text-xs font-bold">
+                    <i class="fa-solid fa-layer-group"></i>
+                  </span>
+                </div>
+                <div id="dashboard-class-breakdown" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
+              </div>
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span class="text-slate-500">Fee Status Summary:</span>
+                <div class="flex items-center gap-2 font-semibold">
+                  <span id="dash-paid-badge" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">0 Paid</span>
+                  <span id="dash-owing-badge" class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">0 Owing</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: MASTER STUDENT REGISTRY ==================== -->
+        <section id="tab-students" class="hidden space-y-5">
+          <!-- Filter & Search Toolbar -->
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+              <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="student-search" oninput="renderStudentsTable()" placeholder="Search by Student ID, Name, or Guardian..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+              </div>
+              <select id="student-class-filter" onchange="renderStudentsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+                <option value="ALL">All Classes / Grades</option>
+              </select>
+              <select id="student-status-filter" onchange="renderStudentsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+                <option value="ALL">All Fee Statuses</option>
+                <option value="Paid">Paid in Full</option>
+                <option value="Partial">Partial Payment</option>
+                <option value="Owing">Owing (Unpaid)</option>
+              </select>
+            </div>
+            <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer shrink-0">
+              <i class="fa-solid fa-plus text-amber-400"></i> Add New Student
+            </button>
+          </div>
+
+          <!-- Master Student Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                    <th class="py-3.5 px-4">Student ID</th>
+                    <th class="py-3.5 px-4">Full Name & Biodata</th>
+                    <th class="py-3.5 px-4">Class / Grade</th>
+                    <th class="py-3.5 px-4">Guardian Contact</th>
+                    <th class="py-3.5 px-4 text-right">Term Fee</th>
+                    <th class="py-3.5 px-4 text-right">Paid</th>
+                    <th class="py-3.5 px-4 text-right">Balance</th>
+                    <th class="py-3.5 px-4 text-center">Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="students-empty-state" class="hidden py-12 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                <i class="fa-solid fa-user-slash text-xl"></i>
+              </div>
+              <p class="font-semibold text-slate-700">No student records found</p>
+              <p class="text-xs text-slate-500 mt-1">Enroll a student or adjust your search filters.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: FEE LEDGER & RECEIPT GENERATOR ==================== -->
+        <section id="tab-fees" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+              <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="fee-search" oninput="renderFeeLedger()" placeholder="Search receipt #, student name, or ID..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+              </div>
+              <select id="fee-method-filter" onchange="renderFeeLedger()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+                <option value="ALL">All Payment Methods</option>
+                <option value="MTN MoMo">MTN MoMo</option>
+                <option value="Telecel Cash">Telecel Cash</option>
+                <option value="AT Money">AT Money</option>
+                <option value="Cash">Cash Payment</option>
+                <option value="Bank Transfer">Bank Transfer / Deposit</option>
+              </select>
+            </div>
+            <button onclick="openPaymentModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer shrink-0">
+              <i class="fa-solid fa-receipt"></i> Record New Fee Payment
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                    <th class="py-3.5 px-4">Receipt No.</th>
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4">Student Details</th>
+                    <th class="py-3.5 px-4">Payment Method</th>
+                    <th class="py-3.5 px-4">Reference / Note</th>
+                    <th class="py-3.5 px-4 text-right">Amount Paid</th>
+                    <th class="py-3.5 px-4 text-right">Official Receipt</th>
+                  </tr>
+                </thead>
+                <tbody id="fee-ledger-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: CLASS & TEACHER DIRECTORY ==================== -->
+        <section id="tab-classes" class="hidden space-y-5">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display font-bold text-base text-slate-900">Academic Classes, Termly Fee Rates & Form Teachers</h3>
+              <p class="text-xs text-slate-500">Set standard termly tuition rates per class (auto-fills on enrollment) and manage form teachers</p>
+            </div>
+            <button id="edit-teacher-top-btn" onclick="openTeacherModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+              <i class="fa-solid fa-user-tie text-amber-400"></i> Edit Class Teacher & Fee
+            </button>
+          </div>
+
+          <div id="classes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ==================== TAB 5: EXPORTS & DATA BACKUP ==================== -->
+        <section id="tab-exports" class="hidden space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+                  <i class="fa-solid fa-file-excel text-2xl"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Microsoft Excel (.xlsx) Spreadsheets</h3>
+                <p class="text-sm text-slate-500 mt-1 leading-relaxed">
+                  Generate formatted multi-sheet Excel workbooks for the active school ready for board audits, Bursar reconciliation, or offline printing.
+                </p>
+                <div class="mt-5 space-y-3">
+                  <button onclick="exportMasterExcel()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-between transition cursor-pointer shadow-sm">
+                    <span><i class="fa-solid fa-table mr-2"></i> Export Complete School Workbook (.xlsx)</span>
+                    <i class="fa-solid fa-download"></i>
+                  </button>
+                  <button onclick="exportStudentsCSV()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
+                    <span><i class="fa-solid fa-file-csv mr-2 text-slate-700"></i> Export Student Registry Only (.csv)</span>
+                    <i class="fa-solid fa-download"></i>
+                  </button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-400 mt-5 pt-4 border-t border-slate-100">
+                Strictly scoped to the active isolated school tenant.
+              </p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center mb-4">
+                  <i class="fa-solid fa-database text-2xl"></i>
+                </div>
+                <h3 class="font-display font-bold text-lg text-slate-900">Tenant Backup & Sample Data Controls</h3>
+                <p class="text-sm text-slate-500 mt-1 leading-relaxed">
+                  Export or restore this school's complete JSON database file, or manage sample records.
+                </p>
+                <div class="mt-5 space-y-3">
+                  <button onclick="downloadJSONBackup()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-between transition cursor-pointer">
+                    <span><i class="fa-solid fa-shield-halved mr-2 text-amber-400"></i> Download School Backup (.json)</span>
+                    <i class="fa-solid fa-download"></i>
+                  </button>
+                  <label id="restore-json-label" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
+                    <span><i class="fa-solid fa-upload mr-2 text-slate-700"></i> Restore from Backup File (.json)</span>
+                    <input type="file" accept=".json" onchange="restoreJSONBackup(event)" class="hidden" />
+                    <i class="fa-solid fa-folder-open"></i>
+                  </label>
+                </div>
+              </div>
+
+              <div id="destructive-data-controls" class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="openConfirmModal('seed')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer">
+                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Load Sample Pupils
+                </button>
+                <button onclick="openConfirmModal('clear')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
+                  <i class="fa-solid fa-trash-can mr-1"></i> Clear School Records
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: SCHOOL PROFILE & SETTINGS ==================== -->
+        <section id="tab-settings" class="hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs max-w-3xl">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+              <div>
+                <h3 class="font-display font-bold text-lg text-slate-900">School Profile, Branding & Role PINs</h3>
+                <p class="text-xs text-slate-500">Customizes headers, Student ID prefixes, official fee receipts, and Admin/Bursar PINs</p>
+              </div>
+              <span id="settings-tenant-badge" class="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700">?school=wise-focus</span>
+            </div>
+
+            <form onsubmit="saveSchoolSettings(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Official Name *</label>
+                  <input type="text" id="set-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Motto</label>
+                  <input type="text" id="set-motto" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Location / Postal Address *</label>
+                  <input type="text" id="set-address" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Official Phone & Email *</label>
+                  <input type="text" id="set-contact" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">ID Prefix *</label>
+                  <input type="text" id="set-prefix" required maxlength="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Currency *</label>
+                  <input type="text" id="set-currency" required maxlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Academic Year *</label>
+                  <input type="text" id="set-year" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Current Term *</label>
+                  <select id="set-term" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-800">
+                    <option value="Term 1">Term 1</option>
+                    <option value="Term 2">Term 2</option>
+                    <option value="Term 3">Term 3</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Role Security PINs -->
+              <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-amber-950 mb-1"><i class="fa-solid fa-user-tie mr-1"></i> School Admin / Proprietor PIN *</label>
+                  <input type="text" id="set-pin" required maxlength="8" placeholder="e.g. 1234" class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-mono focus:outline-none focus:border-amber-600" />
+                  <p class="text-[10px] text-amber-800 mt-1">Required to unlock Admin view & delete records.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-emerald-950 mb-1"><i class="fa-solid fa-cash-register mr-1"></i> Bursar / Fee Desk PIN *</label>
+                  <input type="text" id="set-bursar-pin" required maxlength="8" placeholder="e.g. 2222" class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-mono focus:outline-none focus:border-emerald-600" />
+                  <p class="text-[10px] text-emerald-800 mt-1">Allows fee collection & enrollment without delete rights.</p>
+                </div>
+              </div>
+
+              <div class="pt-3 flex items-center justify-between border-t border-slate-100">
+                <button type="button" onclick="openFirebaseConfigModal()" class="text-xs font-semibold text-slate-600 hover:text-slate-950 underline cursor-pointer">
+                  Configure Firebase Realtime Cloud Sync
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
+                  <i class="fa-solid fa-floppy-disk mr-1.5 text-amber-400"></i> Save School Profile
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL A: MASTER SUPER-ADMIN PORTFOLIO & ENROLLMENT (MASTER ONLY) ==================== -->
+  <div id="school-switcher-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-lg shadow">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base">Super-Admin Master School Portfolio</h3>
+            <p class="text-xs text-indigo-200">Manage all enrolled school tenants, subscriptions, PINs & onboarding links</p>
+          </div>
+        </div>
+        <button onclick="closeModal('school-switcher-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Master Super-Admin PIN & Portfolio KPIs -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-school"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold text-slate-500 uppercase">Enrolled Schools</span>
+              <p id="modal-school-count" class="font-display font-extrabold text-lg text-slate-900">1 School</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold text-slate-500 uppercase">Network Pupils</span>
+              <p id="modal-network-pupils" class="font-display font-extrabold text-lg text-slate-900">0 Pupils</p>
+            </div>
+          </div>
+          <form onsubmit="updateMasterAdminPin(event)" class="flex items-center gap-2">
+            <div class="flex-1">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Your Master PIN</label>
+              <input type="text" id="master-pin-setting-input" maxlength="10" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-slate-900" />
+            </div>
+            <button type="submit" class="mt-4 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+              Update
+            </button>
+          </form>
+        </div>
+
+        <!-- Enrolled Schools List -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Active & Suspended School Tenants</h4>
+          <div id="enrolled-schools-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Enroll New School Form -->
+        <div class="pt-5 border-t border-slate-200">
+          <h4 class="font-display font-bold text-sm text-slate-900 mb-3 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
+            Enroll New School Tenant
+          </h4>
+          <form onsubmit="enrollNewSchool(event)" class="space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">School Name *</label>
+                <input type="text" id="new-sch-name" required oninput="autoGenerateSchoolSlug()" placeholder="e.g. St. Mary's Royal Academy" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tenant URL Slug *</label>
+                <input type="text" id="new-sch-slug" required placeholder="st-marys-academy" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono lowercase focus:outline-none focus:border-slate-800" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID Prefix *</label>
+                <input type="text" id="new-sch-prefix" required maxlength="8" placeholder="SMRA" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Currency *</label>
+                <input type="text" id="new-sch-currency" required maxlength="6" value="GHS" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Location / City *</label>
+                <input type="text" id="new-sch-address" required placeholder="e.g. Kumasi, Ashanti" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Contact *</label>
+                <input type="text" id="new-sch-contact" required placeholder="e.g. 024 555 0192" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">School Motto</label>
+                <input type="text" id="new-sch-motto" placeholder="Knowledge & Virtue" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">School Admin PIN *</label>
+                <input type="text" id="new-sch-pin" required maxlength="8" value="1234" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Bursar Desk PIN *</label>
+                <input type="text" id="new-sch-bursar-pin" required maxlength="8" value="2222" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:border-slate-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Subscription Status</label>
+                <select id="new-sch-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-slate-800">
+                  <option value="Active">Active</option>
+                  <option value="Suspended">Suspended</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 py-2 px-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                <input type="checkbox" id="new-sch-seed" class="rounded text-slate-900" />
+                <span>Pre-fill sample students for demo</span>
+              </label>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-check-circle"></i> Create & Launch Isolated School
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL B: SHARE DIRECT SCHOOL LINK & WHATSAPP INVITE ==================== -->
+  <div id="share-school-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-share-nodes text-amber-400"></i>
+          <h3 class="font-display font-bold text-base">Share Isolated School Links & PINs</h3>
+        </div>
+        <button onclick="closeModal('share-school-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          These links lock the browser strictly to <strong id="share-school-title" class="text-slate-900">Wise Focus International School</strong>. Staff cannot view or switch to other schools.
+        </p>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-600">Proprietor / Admin Direct URL</label>
+            <span class="font-mono text-[11px] font-bold text-amber-700">Admin PIN: <span id="share-admin-pin-display">1234</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="share-admin-url" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-800" />
+            <button onclick="copyShareUrl('share-admin-url')" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer shrink-0">
+              <i class="fa-regular fa-copy mr-1"></i> Copy
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-600">Bursar / Accountant Direct URL</label>
+            <span class="font-mono text-[11px] font-bold text-emerald-700">Bursar PIN: <span id="share-bursar-pin-display">2222</span></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="share-bursar-url" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-800" />
+            <button onclick="copyShareUrl('share-bursar-url')" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer shrink-0">
+              <i class="fa-regular fa-copy mr-1"></i> Copy
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="sendWhatsAppOnboarding()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+            <i class="fa-brands fa-whatsapp text-lg"></i> Send WhatsApp Onboarding Invite
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL C: FIREBASE CLOUD SYNC CONFIGURATION ==================== -->
+  <div id="firebase-config-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i>
+          <h3 class="font-display font-bold text-base">Firebase Realtime Database Sync</h3>
+        </div>
+        <button onclick="closeModal('firebase-config-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Connect your Firebase Web App config once to synchronize all enrolled schools in real time across Headteacher, Bursar, and Proprietor devices. Without Firebase, all data stays safely stored locally on this browser.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Paste Firebase Config JSON or JS Object</label>
+          <textarea id="firebase-config-input" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "databaseURL": "https://your-app-default-rtdb.firebaseio.com",
+  "projectId": "your-app",
+  "appId": "1:123456:web:abcdef"
+}' class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-slate-800"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button type="button" onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
+            Disconnect Cloud
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeModal('firebase-config-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="button" onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+              Save & Connect Live
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: ADD / EDIT STUDENT ==================== -->
+  <div id="student-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-user-graduate"></i>
+          </div>
+          <div>
+            <h3 id="student-modal-title" class="font-display font-bold text-base">Enroll New Student</h3>
+            <p id="student-modal-school-sub" class="text-xs text-slate-400">Admissions Registry</p>
+          </div>
+        </div>
+        <button onclick="closeModal('student-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="student-form" onsubmit="saveStudent(event)" class="p-6 space-y-4">
+        <input type="hidden" id="stu-edit-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID (Auto)</label>
+            <input type="text" id="stu-id" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-mono font-bold text-slate-900" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+            <input type="text" id="stu-name" required placeholder="e.g. Kwame Boateng Mensah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Gender *</label>
+            <select id="stu-gender" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-700">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Birth *</label>
+            <input type="date" id="stu-dob" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Class / Grade *</label>
+            <select id="stu-class" required onchange="autoFillClassFee()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-700"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Full Name *</label>
+            <input type="text" id="stu-guardian" required placeholder="e.g. Mr. Kofi Mensah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone (WhatsApp) *</label>
+            <input type="tel" id="stu-phone" required placeholder="e.g. 024 412 8890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Admission Date *</label>
+            <input type="date" id="stu-admission" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Termly Fee Due *</label>
+            <input type="number" step="0.01" min="0" id="stu-fee-due" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid *</label>
+            <input type="number" step="0.01" min="0" id="stu-fee-paid" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Balance Remaining</label>
+            <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900">
+              GHS 0.00
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('student-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
+            <i class="fa-solid fa-check mr-1.5 text-amber-400"></i> Save Student Record
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: RECORD NEW FEE PAYMENT ==================== -->
+  <div id="payment-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-emerald-700 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <i class="fa-solid fa-money-bill-wave"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-base">Record Tuition Fee Payment</h3>
+            <p class="text-xs text-emerald-100">Auto-updates student ledger & generates receipt</p>
+          </div>
+        </div>
+        <button onclick="closeModal('payment-modal')" class="text-emerald-100 hover:text-white p-1.5 rounded-lg transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitPayment(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Registered Student *</label>
+          <select id="pay-student-id" required onchange="onPaymentStudentChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600"></select>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-slate-500">Current Balance Due:</span>
+            <p id="pay-current-balance" class="font-display font-bold text-base text-rose-600 mt-0.5">GHS 0.00</p>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-500">Class / Grade:</span>
+            <p id="pay-student-class" class="font-semibold text-slate-900 mt-0.5">-</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paying Now *</label>
+            <input type="number" step="0.01" min="1" id="pay-amount" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Date *</label>
+            <input type="date" id="pay-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method *</label>
+            <select id="pay-method" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
+              <option value="MTN MoMo">MTN MoMo</option>
+              <option value="Telecel Cash">Telecel Cash</option>
+              <option value="AT Money">AT Money</option>
+              <option value="Cash">Cash at Bursar Office</option>
+              <option value="Bank Transfer">Bank Transfer / Cheque</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction Ref / Note</label>
+            <input type="text" id="pay-note" placeholder="e.g. MoMo ID or Part Payment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+          </div>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('payment-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm cursor-pointer">
+            <i class="fa-solid fa-receipt mr-1.5"></i> Save & Open Receipt
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: OFFICIAL PRINTABLE SCHOOL RECEIPT ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-3.5 flex items-center justify-between no-print">
+        <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+          <i class="fa-solid fa-print mr-1.5"></i> Official Fee Receipt Preview
+        </span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-print"></i> Print / Save PDF
+          </button>
+          <button onclick="closeModal('receipt-modal')" class="p-1.5 text-slate-400 hover:text-white rounded-lg cursor-pointer">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="printable-receipt-area" class="p-8 bg-white text-slate-800 relative">
+        <div class="border-2 border-slate-900 rounded-xl p-6 relative overflow-hidden">
+          <div class="flex items-start justify-between border-b-2 border-slate-900 pb-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center text-2xl shrink-0">
+                <i class="fa-solid fa-graduation-cap"></i>
+              </div>
+              <div>
+                <h2 id="rec-school-name" class="font-display font-extrabold text-lg text-slate-900 tracking-tight uppercase">WISE FOCUS INTERNATIONAL SCHOOL</h2>
+                <p id="rec-school-address" class="text-xs text-slate-600 font-medium">P.O. Box GP 4821, Accra – Ghana • Tel: +233 (0) 302 784 910</p>
+                <p id="rec-school-motto" class="text-[11px] text-amber-700 font-semibold mt-0.5">Motto: Wisdom, Integrity & Excellence</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="my-4 bg-slate-100 border border-slate-200 rounded-lg px-4 py-2 flex items-center justify-between">
+            <span class="font-display font-extrabold text-sm text-slate-900 uppercase tracking-wider">Official Tuition Fee Receipt</span>
+            <span id="rec-number" class="font-mono font-bold text-sm text-rose-700">REC-2026-1001</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs my-5">
+            <div>
+              <span class="text-slate-500 block">Date Issued:</span>
+              <span id="rec-date" class="font-bold text-slate-900 text-sm">-</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 block">Academic Period:</span>
+              <span id="rec-academic-term" class="font-bold text-slate-900 text-sm">2026/2027 – Term 1</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Student Full Name:</span>
+              <span id="rec-student-name" class="font-bold text-slate-900 text-sm">-</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 block">Student ID & Class:</span>
+              <span id="rec-student-id-class" class="font-bold text-slate-900 text-sm">-</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Payment Method:</span>
+              <span id="rec-method" class="font-semibold text-slate-800">-</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 block">Reference / Note:</span>
+              <span id="rec-note" class="font-semibold text-slate-800">-</span>
+            </div>
+          </div>
+
+          <div class="border-t border-b border-slate-200 py-4 my-4 space-y-2 text-sm">
+            <div class="flex justify-between text-slate-600">
+              <span>Total Termly Tuition Billed:</span>
+              <span id="rec-total-billed" class="font-semibold">GHS 0.00</span>
+            </div>
+            <div class="flex justify-between text-emerald-700 font-bold text-base bg-emerald-50/80 px-3 py-2 rounded-lg">
+              <span>Amount Paid (This Receipt):</span>
+              <span id="rec-amount-paid">GHS 0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-600 pt-1">
+              <span>Cumulative Paid to Date:</span>
+              <span id="rec-total-paid" class="font-semibold">GHS 0.00</span>
+            </div>
+            <div class="flex justify-between font-bold text-slate-900 pt-1 border-t border-dashed border-slate-200">
+              <span>Outstanding Balance Remaining:</span>
+              <span id="rec-balance" class="text-rose-600">GHS 0.00</span>
+            </div>
+          </div>
+
+          <div class="pt-6 flex items-end justify-between text-xs text-slate-500">
+            <div>
+              <div class="w-36 border-b border-slate-400 mb-1"></div>
+              <p class="font-semibold text-slate-700">Bursar / Accounts Officer</p>
+              <p id="rec-footer-school" class="text-[10px]">Wise Focus International School</p>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-3 py-1 rounded-full border-2 border-emerald-600 text-emerald-700 font-extrabold text-[11px] uppercase tracking-widest rotate-[-3deg]">
+                PAID & VERIFIED
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: EDIT CLASS TEACHER & TERMLY FEE ==================== -->
+  <div id="teacher-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Configure Class Teacher & Term Fee</h3>
+        <button onclick="closeModal('teacher-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="saveTeacher(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Class / Grade *</label>
+          <select id="tch-class" required onchange="onTeacherClassSelect()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-800"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Standard Termly Fee Rate *</label>
+          <input type="number" step="0.01" min="0" id="tch-fee" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Form Teacher Full Name *</label>
+          <input type="text" id="tch-name" required placeholder="e.g. Madam Abena Osei-Tutu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Teacher Phone Number *</label>
+          <input type="tel" id="tch-phone" required placeholder="e.g. 054 892 1104" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Qualification & Role *</label>
+          <input type="text" id="tch-qual" required placeholder="e.g. B.Ed. Basic Education • Senior Form Tutor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+        </div>
+        <div class="pt-2 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('teacher-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">Save Class Setup</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: CUSTOM CONFIRMATION / PIN DIALOG ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3.5 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="font-display font-bold text-base text-slate-900">Confirm Action</h3>
+          <p id="confirm-desc" class="text-xs text-slate-500 mt-0.5">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div id="confirm-pin-box" class="hidden mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Enter School Admin PIN to Confirm</label>
+        <input type="password" id="confirm-pin-input" placeholder="••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:border-rose-600" />
+      </div>
+      <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50 cursor-pointer">
+          Cancel
+        </button>
+        <button id="confirm-proceed-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    let fbApp = null;
+    let fbDb = null;
+    let activeListenerRef = null;
+    let isRemoteUpdate = false;
+
+    window.CloudSync = {
+      isConnected: false,
+      initFromStorage() {
+        const raw = localStorage.getItem('wfis_saas_firebase_cfg');
+        if (!raw) {
+          this.setStatus(false, 'Local Mode (Offline Ready)');
+          return;
+        }
+        try {
+          const cfg = JSON.parse(raw);
+          this.connect(cfg);
+        } catch (e) {
+          this.setStatus(false, 'Local Mode (Invalid Config)');
+        }
+      },
+      async connect(configObj) {
+        try {
+          if (getApps().length > 0) {
+            await Promise.all(getApps().map(app => deleteApp(app)));
+          }
+          fbApp = initializeApp(configObj);
+          fbDb = getDatabase(fbApp);
+          this.isConnected = true;
+          this.setStatus(true, 'Cloud Synced: Live');
+          if (window.currentSchoolId) {
+            this.subscribeToSchool(window.currentSchoolId);
+          }
+        } catch (err) {
+          console.error('Firebase connection failed:', err);
+          this.isConnected = false;
+          this.setStatus(false, 'Cloud Error (Offline Fallback)');
+        }
+      },
+      subscribeToSchool(schoolId) {
+        if (!this.isConnected || !fbDb) return;
+        if (activeListenerRef) {
+          off(activeListenerRef);
+        }
+        activeListenerRef = ref(fbDb, `schools/${schoolId}`);
+        onValue(activeListenerRef, (snapshot) => {
+          const remoteData = snapshot.val();
+          if (remoteData && remoteData.profile) {
+            isRemoteUpdate = true;
+            window.applyRemoteSchoolState(schoolId, remoteData);
+            isRemoteUpdate = false;
+          } else if (window.appState) {
+            this.pushSchoolState(schoolId, window.appState);
+          }
+        }, (err) => {
+          console.warn('Firebase listener warning:', err);
+          this.setStatus(false, 'Cloud Sync Paused (Offline)');
+        });
+      },
+      pushSchoolState(schoolId, stateObj) {
+        if (!this.isConnected || !fbDb || isRemoteUpdate) return;
+        const tenantRef = ref(fbDb, `schools/${schoolId}`);
+        set(tenantRef, {
+          ...stateObj,
+          updatedAt: Date.now()
+        }).catch(err => console.warn('Cloud push error:', err));
+      },
+      setStatus(online, label) {
+        const pill = document.getElementById('cloud-status-pill');
+        const dot = document.getElementById('cloud-status-dot');
+        const text = document.getElementById('cloud-status-text');
+        if (!pill || !dot || !text) return;
+        text.textContent = label;
+        if (online) {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        } else {
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        }
+      }
+    };
+
+    window.CloudSync.initFromStorage();
+  </script>
+
+  <!-- ==================== CORE MULTI-TENANT SCHOOL REGISTRY APPLICATION ==================== -->
+  <script>
+    const REGISTRY_INDEX_KEY = 'wfis_saas_tenants_index_v1';
+    const TENANT_DATA_PREFIX = 'wfis_saas_v1_';
+    const MASTER_PIN_KEY = 'wfis_saas_master_pin_v1';
+    const DEFAULT_MASTER_PIN = '9999';
+
+    const DEFAULT_CLASSES_TEMPLATE = [
+      { name: 'Creche', defaultFee: 1150, teacherName: 'Mad. Patience Darko', phone: '024 311 4092', qualification: 'Diploma in Early Childhood Ed.' },
+      { name: 'Nursery 1', defaultFee: 1250, teacherName: 'Mad. Faustina Yeboah', phone: '054 782 1190', qualification: 'Diploma in Early Childhood Ed.' },
+      { name: 'Nursery 2', defaultFee: 1250, teacherName: 'Mad. Evelyn Tetteh', phone: '020 912 3341', qualification: 'B.Ed. Early Grade Education' },
+      { name: 'KG 1', defaultFee: 1350, teacherName: 'Mad. Joyce Ofori-Atta', phone: '024 881 7740', qualification: 'B.Ed. Early Grade Education' },
+      { name: 'KG 2', defaultFee: 1350, teacherName: 'Mad. Akosua Konadu', phone: '055 604 8821', qualification: 'B.Ed. Basic Education' },
+      { name: 'Basic 1', defaultFee: 1550, teacherName: 'Mr. Samuel Quansah', phone: '024 673 9912', qualification: 'B.Ed. Primary Education' },
+      { name: 'Basic 2', defaultFee: 1550, teacherName: 'Mad. Priscilla Boakye', phone: '050 441 8201', qualification: 'B.Ed. Primary Education' },
+      { name: 'Basic 3', defaultFee: 1650, teacherName: 'Mr. Bright Amponsah', phone: '024 190 5543', qualification: 'B.Ed. Mathematics & Science' },
+      { name: 'Basic 4', defaultFee: 1650, teacherName: 'Mad. Veronica Mensah', phone: '027 890 1234', qualification: 'B.Ed. English & Social Studies' },
+      { name: 'Basic 5', defaultFee: 1750, teacherName: 'Mr. Isaac Osei-Tutu', phone: '054 339 7781', qualification: 'B.Ed. Basic Education' },
+      { name: 'Basic 6', defaultFee: 1750, teacherName: 'Mr. Stephen Appiah', phone: '024 702 6619', qualification: 'M.Ed. Educational Leadership' },
+      { name: 'Basic 7 (JHS 1)', defaultFee: 1950, teacherName: 'Mr. Daniel Kyei-Baffour', phone: '020 556 8901', qualification: 'B.Sc. Mathematics • JHS Coordinator' },
+      { name: 'Basic 8 (JHS 2)', defaultFee: 1950, teacherName: 'Mad. Lydia Antwi', phone: '024 912 4408', qualification: 'B.A. English & Literature' },
+      { name: 'Basic 9 (JHS 3)', defaultFee: 2150, teacherName: 'Mr. Richard Frimpong', phone: '050 998 3120', qualification: 'M.Phil. Science Education • BECE Lead' }
+    ];
+
+    function buildSeedDataForSchool(profile, includeSamplePupils = true) {
+      const classes = JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE));
+      if (!includeSamplePupils) {
+        classes.forEach(c => {
+          c.teacherName = 'Unassigned Form Tutor';
+          c.phone = '-';
+          c.qualification = 'Pending Assignment';
+        });
+        return { profile, students: [], payments: [], classes };
+      }
+
+      const pfx = profile.prefix || 'WFIS';
+      const students = [
+        { id: `${pfx}-2026-001`, name: 'Kwabena Owusu-Ansah', gender: 'Male', dob: '2016-04-12', className: 'Basic 4', guardian: 'Dr. Emmanuel Owusu-Ansah', phone: '024 419 8821', admissionDate: '2023-09-11', feeDue: 1650, feePaid: 1650 },
+        { id: `${pfx}-2026-002`, name: 'Abena Serwaa Mensah', gender: 'Female', dob: '2014-08-23', className: 'Basic 6', guardian: 'Mrs. Comfort Mensah', phone: '050 772 3409', admissionDate: '2022-01-17', feeDue: 1750, feePaid: 1200 },
+        { id: `${pfx}-2026-003`, name: 'Nii Armah Tetteh', gender: 'Male', dob: '2012-11-05', className: 'Basic 8 (JHS 2)', guardian: 'Mr. Solomon Nii Tetteh', phone: '027 611 9045', admissionDate: '2021-09-14', feeDue: 1950, feePaid: 1950 },
+        { id: `${pfx}-2026-004`, name: 'Akosua Afriyie Boateng', gender: 'Female', dob: '2019-02-19', className: 'Basic 1', guardian: 'Mr. Yaw Boateng', phone: '024 908 1122', admissionDate: '2025-09-08', feeDue: 1550, feePaid: 800 },
+        { id: `${pfx}-2026-005`, name: 'Kofi Osei-Bonsu', gender: 'Male', dob: '2021-06-30', className: 'KG 1', guardian: 'Mad. Beatrice Osei-Bonsu', phone: '055 341 7890', admissionDate: '2025-09-08', feeDue: 1350, feePaid: 0 },
+        { id: `${pfx}-2026-006`, name: 'Efua Nkrumah-Acquah', gender: 'Female', dob: '2011-09-14', className: 'Basic 9 (JHS 3)', guardian: 'Rev. Daniel Acquah', phone: '020 813 4567', admissionDate: '2020-09-15', feeDue: 2150, feePaid: 2150 }
+      ];
+
+      const payments = [
+        { receiptNo: 'REC-2026-1001', date: '2026-09-08', studentId: `${pfx}-2026-001`, studentName: 'Kwabena Owusu-Ansah', className: 'Basic 4', amount: 1650, method: 'Bank Transfer', note: 'Full Term Tuition Settlement' },
+        { receiptNo: 'REC-2026-1002', date: '2026-09-09', studentId: `${pfx}-2026-002`, studentName: 'Abena Serwaa Mensah', className: 'Basic 6', amount: 1200, method: 'MTN MoMo', note: 'MTN MoMo ID: 884920192 - Part Payment' },
+        { receiptNo: 'REC-2026-1003', date: '2026-09-10', studentId: `${pfx}-2026-003`, studentName: 'Nii Armah Tetteh', className: 'Basic 8 (JHS 2)', amount: 1950, method: 'Cash', note: 'Paid at Bursar Desk' },
+        { receiptNo: 'REC-2026-1004', date: '2026-09-12', studentId: `${pfx}-2026-004`, studentName: 'Akosua Afriyie Boateng', className: 'Basic 1', amount: 800, method: 'Telecel Cash', note: 'Initial Deposit' },
+        { receiptNo: 'REC-2026-1005', date: '2026-09-14', studentId: `${pfx}-2026-006`, studentName: 'Efua Nkrumah-Acquah', className: 'Basic 9 (JHS 3)', amount: 2150, method: 'Bank Transfer', note: 'GCB Bank Deposit Slip #4491' }
+      ];
+
+      return { profile, students, payments, classes };
+    }
+
+    // =========================================================================
+    // STRICT TENANT ISOLATION & SUPER-ADMIN MASTER GATE STATE
+    // =========================================================================
+    window.isMasterMode = false;       // TRUE only when opened via base URL or ?master=1
+    window.isGateUnlocked = false;     // TRUE after PIN verified
+    window.currentSchoolId = 'wise-focus';
+    window.appMode = 'admin';          // 'admin' or 'bursar'
+    window.appState = null;
+
+    // =========================================================================
+    // CORE UTILITY, FORMATTING, MODAL & NAVIGATION HELPERS
+    // =========================================================================
+    function cur() {
+      return (window.appState && window.appState.profile && window.appState.profile.currency) || 'GHS';
+    }
+
+    function formatMoney(amount) {
+      const num = parseFloat(amount) || 0;
+      return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getFeeStatus(student) {
+      const due = Number(student.feeDue) || 0;
+      const paid = Number(student.feePaid) || 0;
+      const balance = Math.max(0, due - paid);
+
+      if (balance === 0 && due > 0) {
+        return { label: 'Paid', balance: 0, badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      } else if (paid > 0 && balance > 0) {
+        return { label: 'Partial', balance, badge: 'bg-amber-50 text-amber-800 border-amber-200' };
+      } else if (due === 0) {
+        return { label: 'Paid', balance: 0, badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+      } else {
+        return { label: 'Owing', balance, badge: 'bg-rose-50 text-rose-700 border-rose-200' };
+      }
+    }
+
+    function generateNextStudentId() {
+      const pfx = (window.appState?.profile?.prefix || 'SCH').toUpperCase();
+      const year = new Date().getFullYear();
+      let maxNum = 0;
+      (window.appState?.students || []).forEach(s => {
+        const match = String(s.id).match(/(\d+)$/);
+        if (match) {
+          const val = parseInt(match[1], 10);
+          if (val > maxNum) maxNum = val;
+        }
+      });
+      return `${pfx}-${year}-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    function generateNextReceiptNo() {
+      const year = new Date().getFullYear();
+      let maxNum = 1000;
+      (window.appState?.payments || []).forEach(p => {
+        const match = String(p.receiptNo).match(/(\d+)$/);
+        if (match) {
+          const val = parseInt(match[1], 10);
+          if (val > maxNum) maxNum = val;
+        }
+      });
+      return `REC-${year}-${maxNum + 1}`;
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['dashboard', 'students', 'fees', 'classes', 'exports', 'settings'];
+      const titles = {
+        dashboard: ['Executive Dashboard', 'Real-time school enrollment metrics, fee collections & financial health'],
+        students: ['Master Student Registry', 'Manage enrolled pupils, biodata, guardian contacts & balances'],
+        fees: ['Fee Ledger & Receipts', 'Track all tuition fee transactions and print official school receipts'],
+        classes: ['Classes & Fee Structure', 'Configure standard termly fee rates and assigned form teachers'],
+        exports: ['Excel Exports & Backup', 'Generate multi-sheet .xlsx workbooks, CSVs & JSON backups'],
+        settings: ['School Profile & PINs', 'Customize school branding, receipt headers, and Admin/Bursar PINs']
+      };
+
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+        if (nav) {
+          if (t === tabName) {
+            nav.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-slate-800 text-white shadow-sm border border-slate-700/60';
+          } else {
+            nav.className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all';
+          }
+        }
+      });
+
+      if (titles[tabName]) {
+        document.getElementById('page-title').textContent = titles[tabName][0];
+        document.getElementById('page-subtitle').textContent = titles[tabName][1];
+      }
+
+      if (tabName === 'settings') {
+        populateSettingsForm();
+      }
+
+      // Auto-close mobile sidebar if open
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      sidebar.classList.toggle('-translate-x-full', !isClosed);
+      backdrop.classList.toggle('hidden', !isClosed);
+    }
+
+    function openModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2.5 transition-all duration-300 ${
+        isError
+          ? 'bg-rose-950 text-rose-100 border-rose-800'
+          : 'bg-slate-900 text-white border-slate-700'
+      }`;
+      toast.innerHTML = `
+        <i class="fa-solid ${isError ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'} text-sm"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function getMasterPin() {
+      return localStorage.getItem(MASTER_PIN_KEY) || DEFAULT_MASTER_PIN;
+    }
+
+    function getTenantsIndex() {
+      try {
+        const raw = localStorage.getItem(REGISTRY_INDEX_KEY);
+        if (raw) {
+          const list = JSON.parse(raw);
+          if (Array.isArray(list) && list.length > 0) return list;
+        }
+      } catch (e) {}
+
+      const defaultIndex = [{
+        id: 'wise-focus',
+        name: 'Wise Focus International School',
+        prefix: 'WFIS',
+        address: 'P.O. Box GP 4821, Accra – Ghana',
+        contact: '+233 (0) 302 784 910',
+        status: 'Active'
+      }];
+      localStorage.setItem(REGISTRY_INDEX_KEY, JSON.stringify(defaultIndex));
+      return defaultIndex;
+    }
+
+    function saveTenantsIndex(list) {
+      localStorage.setItem(REGISTRY_INDEX_KEY, JSON.stringify(list));
+    }
+
+    function resolveAccessContextFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const urlSchool = (params.get('school') || params.get('tenant') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const forceMaster = params.get('master') === '1';
+      const urlMode = (params.get('mode') || '').trim().toLowerCase();
+
+      // If no ?school= parameter is present OR ?master=1 is passed => Master Super-Admin Console
+      if (!urlSchool || forceMaster) {
+        window.isMasterMode = true;
+        window.appMode = 'admin';
+        const index = getTenantsIndex();
+        return urlSchool && index.some(t => t.id === urlSchool) ? urlSchool : (index[0]?.id || 'wise-focus');
+      }
+
+      // Otherwise => Strictly Isolated School Tenant Mode
+      window.isMasterMode = false;
+      window.appMode = urlMode === 'bursar' ? 'bursar' : 'admin';
+
+      const index = getTenantsIndex();
+      if (!index.some(t => t.id === urlSchool)) {
+        const formattedTitle = urlSchool.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        const derivedPrefix = urlSchool.split('-').map(w => w[0] || '').join('').toUpperCase().slice(0, 5) || 'SCH';
+        index.push({
+          id: urlSchool,
+          name: formattedTitle,
+          prefix: derivedPrefix,
+          address: 'Ghana',
+          contact: 'School Administration',
+          status: 'Active'
+        });
+        saveTenantsIndex(index);
+      }
+      return urlSchool;
+    }
+
+    function loadTenantState(schoolId) {
+      const storageKey = TENANT_DATA_PREFIX + schoolId;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.classes || !Array.isArray(parsed.classes)) {
+            parsed.classes = JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE));
+          }
+          if (!parsed.profile.pin) parsed.profile.pin = '1234';
+          if (!parsed.profile.bursarPin) parsed.profile.bursarPin = '2222';
+          if (!parsed.profile.status) parsed.profile.status = 'Active';
+          return parsed;
+        }
+      } catch (e) {}
+
+      const index = getTenantsIndex();
+      const meta = index.find(t => t.id === schoolId) || {
+        id: schoolId,
+        name: schoolId === 'wise-focus' ? 'Wise Focus International School' : schoolId.toUpperCase(),
+        prefix: schoolId === 'wise-focus' ? 'WFIS' : 'SCH',
+        address: 'P.O. Box GP 4821, Accra – Ghana',
+        contact: '+233 (0) 302 784 910',
+        status: 'Active'
+      };
+
+      const profile = {
+        id: schoolId,
+        name: meta.name,
+        motto: schoolId === 'wise-focus' ? 'Wisdom, Integrity & Excellence' : 'Knowledge, Discipline & Success',
+        address: meta.address || 'Accra, Ghana',
+        contact: meta.contact || '+233 000 000 000',
+        prefix: meta.prefix || 'SCH',
+        currency: 'GHS',
+        academicYear: '2026/2027',
+        term: 'Term 1',
+        pin: '1234',
+        bursarPin: '2222',
+        status: meta.status || 'Active'
+      };
+
+      const seeded = buildSeedDataForSchool(profile, schoolId === 'wise-focus');
+      localStorage.setItem(storageKey, JSON.stringify(seeded));
+      return seeded;
+    }
+
+    function configureSecurityGateUI() {
+      const gateOverlay = document.getElementById('security-gate-overlay');
+      const appShell = document.getElementById('app-shell');
+      const suspendedView = document.getElementById('gate-suspended-view');
+      const unlockForm = document.getElementById('gate-unlock-form');
+      const roleSelector = document.getElementById('gate-role-selector-box');
+      const hintText = document.getElementById('gate-hint-text');
+
+      gateOverlay.classList.remove('hidden');
+      appShell.classList.add('hidden');
+      document.getElementById('gate-pin-input').value = '';
+
+      if (window.isMasterMode) {
+        // Master Super-Admin Lock Screen
+        document.getElementById('gate-icon').className = 'fa-solid fa-crown';
+        document.getElementById('gate-badge').innerHTML = '<i class="fa-solid fa-crown"></i> Super-Admin Master Console';
+        document.getElementById('gate-title').textContent = 'Master School Portfolio';
+        document.getElementById('gate-subtitle').textContent = 'System Owner Access Only • Multi-Tenant Control';
+        document.getElementById('gate-pin-label').textContent = 'Enter Master Super-Admin PIN';
+        document.getElementById('gate-submit-text').textContent = 'Unlock Master Console';
+        roleSelector.classList.add('hidden');
+        suspendedView.classList.add('hidden');
+        unlockForm.classList.remove('hidden');
+        hintText.classList.remove('hidden');
+      } else {
+        // Isolated School Tenant Lock Screen
+        const p = window.appState.profile;
+        document.getElementById('gate-icon').className = 'fa-solid fa-graduation-cap';
+        document.getElementById('gate-badge').innerHTML = `<i class="fa-solid fa-lock"></i> Isolated Tenant • ${p.prefix}`;
+        document.getElementById('gate-title').textContent = p.name;
+        document.getElementById('gate-subtitle').textContent = `${p.academicYear} • ${p.term}`;
+
+        if (p.status === 'Suspended') {
+          document.getElementById('suspended-school-name').textContent = p.name;
+          document.getElementById('suspended-school-slug').textContent = p.id;
+          suspendedView.classList.remove('hidden');
+          unlockForm.classList.add('hidden');
+        } else {
+          suspendedView.classList.add('hidden');
+          unlockForm.classList.remove('hidden');
+          roleSelector.classList.remove('hidden');
+          hintText.classList.add('hidden');
+
+          // Pre-select role from URL ?mode=bursar or admin
+          const radios = document.querySelectorAll('input[name="gate-role"]');
+          radios.forEach(r => { r.checked = (r.value === window.appMode); });
+          onGateRoleChange();
+        }
+      }
+    }
+
+    function onGateRoleChange() {
+      const selected = document.querySelector('input[name="gate-role"]:checked')?.value || 'admin';
+      window.appMode = selected;
+      document.getElementById('gate-pin-label').textContent =
+        selected === 'bursar' ? 'Enter School Bursar Desk PIN' : 'Enter School Admin / Proprietor PIN';
+      document.getElementById('gate-submit-text').textContent =
+        selected === 'bursar' ? 'Unlock Bursar Desk' : 'Unlock School Admin';
+    }
+
+    function handleGateUnlock(e) {
+      e.preventDefault();
+      const enteredPin = document.getElementById('gate-pin-input').value.trim();
+
+      if (window.isMasterMode) {
+        if (enteredPin !== getMasterPin()) {
+          showToast('Invalid Master Super-Admin PIN.', 'error');
+          return;
+        }
+        window.isGateUnlocked = true;
+        window.appMode = 'admin';
+      } else {
+        const p = window.appState.profile;
+        const expectedPin = window.appMode === 'bursar' ? (p.bursarPin || '2222') : (p.pin || '1234');
+        if (enteredPin !== expectedPin) {
+          showToast(`Incorrect ${window.appMode === 'bursar' ? 'Bursar' : 'School Admin'} PIN.`, 'error');
+          return;
+        }
+        window.isGateUnlocked = true;
+      }
+
+      document.getElementById('security-gate-overlay').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      refreshAllViews();
+      showToast(window.isMasterMode ? 'Master Super-Admin Console Unlocked' : `Welcome to ${window.appState.profile.name}`);
+    }
+
+    function lockCurrentSession() {
+      window.isGateUnlocked = false;
+      configureSecurityGateUI();
+    }
+
+    function switchActiveSchool(schoolId, pushUrl = true) {
+      // Strictly block tenant switching if not in Master Super-Admin Mode
+      if (!window.isMasterMode && schoolId !== window.currentSchoolId) {
+        showToast('Tenant switching is restricted to the System Administrator.', 'error');
+        return;
+      }
+
+      window.currentSchoolId = schoolId;
+      window.appState = loadTenantState(schoolId);
+
+      if (pushUrl && window.isMasterMode) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('school', schoolId);
+          url.searchParams.set('master', '1');
+          window.history.replaceState({}, '', url.toString());
+        } catch (e) {}
+      }
+
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.subscribeToSchool(schoolId);
+      }
+
+      refreshAllViews();
+      closeModal('school-switcher-modal');
+    }
+
+    window.applyRemoteSchoolState = function(schoolId, remoteData) {
+      if (schoolId !== window.currentSchoolId) return;
+      window.appState = {
+        profile: remoteData.profile || window.appState.profile,
+        students: Array.isArray(remoteData.students) ? remoteData.students : [],
+        payments: Array.isArray(remoteData.payments) ? remoteData.payments : [],
+        classes: Array.isArray(remoteData.classes) ? remoteData.classes : JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE))
+      };
+      localStorage.setItem(TENANT_DATA_PREFIX + schoolId, JSON.stringify(window.appState));
+
+      const idxList = getTenantsIndex();
+      const idx = idxList.findIndex(t => t.id === schoolId);
+      if (idx !== -1 && window.appState.profile.name) {
+        idxList[idx].name = window.appState.profile.name;
+        idxList[idx].prefix = window.appState.profile.prefix;
+        idxList[idx].status = window.appState.profile.status || 'Active';
+        saveTenantsIndex(idxList);
+      }
+
+      // Immediately enforce suspension if Super-Admin suspends a school in real time
+      if (!window.isMasterMode && window.appState.profile.status === 'Suspended') {
+        configureSecurityGateUI();
+        return;
+      }
+
+      refreshAllViews();
+    };
+
+    function persistSchoolState() {
+      const storageKey = TENANT_DATA_PREFIX + window.currentSchoolId;
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(window.appState));
+      } catch (e) {
+        showToast('Storage quota warning on this browser.', 'error');
+      }
+
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushSchoolState(window.currentSchoolId, window.appState);
+      }
+      refreshAllViews();
+    }
+
+    // =========================================================================
+    // MULTI-TENANT SCHOOL SWITCHER, ONBOARDING & LINK SHARING (MASTER GUARDED)
+    // =========================================================================
+    function openSchoolSwitcherModal() {
+      if (!window.isMasterMode || !window.isGateUnlocked) {
+        showToast('Access Denied: Super-Admin Master Console only.', 'error');
+        return;
+      }
+
+      const index = getTenantsIndex();
+      let totalNetworkPupils = 0;
+      index.forEach(sch => {
+        const st = loadTenantState(sch.id);
+        totalNetworkPupils += (st.students || []).length;
+      });
+
+      document.getElementById('modal-school-count').textContent = `${index.length} School${index.length === 1 ? '' : 's'}`;
+      document.getElementById('modal-network-pupils').textContent = `${totalNetworkPupils} Pupil${totalNetworkPupils === 1 ? '' : 's'}`;
+      document.getElementById('master-pin-setting-input').value = getMasterPin();
+
+      const listEl = document.getElementById('enrolled-schools-list');
+      listEl.innerHTML = index.map(sch => {
+        const isCurrent = sch.id === window.currentSchoolId;
+        const tenantData = loadTenantState(sch.id);
+        const pupilCount = (tenantData.students || []).length;
+        const isSuspended = (tenantData.profile.status || sch.status) === 'Suspended';
+
+        return `
+          <div class="p-4 rounded-xl border transition flex flex-col justify-between gap-3 ${isCurrent ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white border-slate-200 text-slate-800'}">
+            <div onclick="switchActiveSchool('${sch.id}')" class="cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ${isCurrent ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">${sch.prefix || 'SCH'}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSuspended ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-500'}">
+                    ${isSuspended ? 'Suspended' : 'Active'}
+                  </span>
+                </div>
+                <span class="text-[11px] font-semibold ${isCurrent ? 'text-slate-300' : 'text-slate-500'}">${pupilCount} Pupils</span>
+              </div>
+              <p class="font-display font-bold text-sm mt-2 truncate">${sch.name}</p>
+              <p class="text-[11px] ${isCurrent ? 'text-slate-400' : 'text-slate-500'} truncate">Slug: ?school=${sch.id} • Admin PIN: ${tenantData.profile.pin}</p>
+            </div>
+
+            <div class="pt-2.5 border-t ${isCurrent ? 'border-slate-800' : 'border-slate-100'} flex items-center justify-between gap-1.5 text-[11px]">
+              <button onclick="switchActiveSchool('${sch.id}')" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}">
+                ${isCurrent ? 'Viewing Now' : 'Open Dashboard'}
+              </button>
+              <div class="flex items-center gap-1">
+                <button onclick="toggleSchoolStatus('${sch.id}')" title="Toggle Active / Suspended" class="px-2 py-1 rounded-lg font-semibold cursor-pointer ${isSuspended ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+                  ${isSuspended ? 'Activate' : 'Suspend'}
+                </button>
+                ${sch.id !== 'wise-focus' ? `
+                  <button onclick="deleteSchoolTenant('${sch.id}')" title="Delete School Tenant" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      openModal('school-switcher-modal');
+    }
+
+    function updateMasterAdminPin(e) {
+      e.preventDefault();
+      if (!window.isMasterMode) return;
+      const newPin = document.getElementById('master-pin-setting-input').value.trim();
+      if (newPin.length < 4) {
+        showToast('Master PIN must be at least 4 characters.', 'error');
+        return;
+      }
+      localStorage.setItem(MASTER_PIN_KEY, newPin);
+      showToast('Master Super-Admin PIN updated!');
+    }
+
+    function toggleSchoolStatus(schoolId) {
+      if (!window.isMasterMode) return;
+      const index = getTenantsIndex();
+      const idx = index.findIndex(s => s.id === schoolId);
+      if (idx === -1) return;
+
+      const tenantData = loadTenantState(schoolId);
+      const currentStatus = tenantData.profile.status || index[idx].status || 'Active';
+      const nextStatus = currentStatus === 'Active' ? 'Suspended' : 'Active';
+
+      tenantData.profile.status = nextStatus;
+      index[idx].status = nextStatus;
+      saveTenantsIndex(index);
+      localStorage.setItem(TENANT_DATA_PREFIX + schoolId, JSON.stringify(tenantData));
+
+      if (schoolId === window.currentSchoolId) {
+        window.appState = tenantData;
+      }
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushSchoolState(schoolId, tenantData);
+      }
+
+      openSchoolSwitcherModal();
+      showToast(`${tenantData.profile.name} is now ${nextStatus}.`);
+    }
+
+    function deleteSchoolTenant(schoolId) {
+      if (!window.isMasterMode || schoolId === 'wise-focus') return;
+      const index = getTenantsIndex().filter(s => s.id !== schoolId);
+      saveTenantsIndex(index);
+      localStorage.removeItem(TENANT_DATA_PREFIX + schoolId);
+      if (window.currentSchoolId === schoolId) {
+        switchActiveSchool('wise-focus', true);
+      }
+      openSchoolSwitcherModal();
+      showToast('School tenant removed from portfolio.');
+    }
+
+    function autoGenerateSchoolSlug() {
+      const nameVal = document.getElementById('new-sch-name').value.trim();
+      const slug = nameVal.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28);
+      document.getElementById('new-sch-slug').value = slug;
+      const initials = nameVal.split(/\s+/).map(w => w[0] || '').join('').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      if (initials) document.getElementById('new-sch-prefix').value = initials;
+    }
+
+    function enrollNewSchool(e) {
+      e.preventDefault();
+      if (!window.isMasterMode || !window.isGateUnlocked) {
+        showToast('Only the Master Super-Admin can enroll new schools.', 'error');
+        return;
+      }
+
+      const name = document.getElementById('new-sch-name').value.trim();
+      let slug = document.getElementById('new-sch-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const prefix = document.getElementById('new-sch-prefix').value.trim().toUpperCase() || 'SCH';
+      const currency = document.getElementById('new-sch-currency').value.trim().toUpperCase() || 'GHS';
+      const address = document.getElementById('new-sch-address').value.trim();
+      const contact = document.getElementById('new-sch-contact').value.trim();
+      const motto = document.getElementById('new-sch-motto').value.trim() || 'Wisdom, Integrity & Excellence';
+      const pin = document.getElementById('new-sch-pin').value.trim() || '1234';
+      const bursarPin = document.getElementById('new-sch-bursar-pin').value.trim() || '2222';
+      const status = document.getElementById('new-sch-status').value || 'Active';
+      const includeSeed = document.getElementById('new-sch-seed').checked;
+
+      if (!slug) slug = 'school-' + Date.now();
+      const index = getTenantsIndex();
+      if (index.some(s => s.id === slug)) {
+        showToast(`Tenant slug "${slug}" already exists. Choose another.`, 'error');
+        return;
+      }
+
+      index.push({ id: slug, name, prefix, address, contact, status });
+      saveTenantsIndex(index);
+
+      const profile = {
+        id: slug,
+        name,
+        motto,
+        address,
+        contact,
+        prefix,
+        currency,
+        academicYear: '2026/2027',
+        term: 'Term 1',
+        pin,
+        bursarPin,
+        status
+      };
+
+      const initialData = buildSeedDataForSchool(profile, includeSeed);
+      localStorage.setItem(TENANT_DATA_PREFIX + slug, JSON.stringify(initialData));
+
+      e.target.reset();
+      document.getElementById('new-sch-currency').value = 'GHS';
+      document.getElementById('new-sch-pin').value = '1234';
+      document.getElementById('new-sch-bursar-pin').value = '2222';
+
+      switchActiveSchool(slug, true);
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushSchoolState(slug, initialData);
+      }
+      showToast(`Enrolled "${name}"! Share its isolated link via Share Staff Links.`);
+    }
+
+    function openShareSchoolModal() {
+      const p = window.appState.profile;
+      const baseUrl = window.location.origin + window.location.pathname;
+      document.getElementById('share-school-title').textContent = p.name;
+      // Note: Isolated links NEVER include ?master=1
+      document.getElementById('share-admin-url').value = `${baseUrl}?school=${p.id}&mode=admin`;
+      document.getElementById('share-bursar-url').value = `${baseUrl}?school=${p.id}&mode=bursar`;
+      document.getElementById('share-admin-pin-display').textContent = p.pin || '1234';
+      document.getElementById('share-bursar-pin-display').textContent = p.bursarPin || '2222';
+      openModal('share-school-modal');
+    }
+
+    function copyShareUrl(inputId) {
+      const input = document.getElementById(inputId);
+      input.select();
+      input.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      showToast('Isolated school link copied to clipboard!');
+    }
+
+    function sendWhatsAppOnboarding() {
+      const p = window.appState.profile;
+      const adminUrl = document.getElementById('share-admin-url').value;
+      const bursarUrl = document.getElementById('share-bursar-url').value;
+      const msg = `*${p.name.toUpperCase()}*\nDedicated School Registry & Fee Management Portal\n\n*1. Proprietor / Headteacher Link:*\n${adminUrl}\n*Admin PIN:* ${p.pin || '1234'}\n\n*2. Bursar / Accountant Link:*\n${bursarUrl}\n*Bursar PIN:* ${p.bursarPin || '2222'}\n\n_Your school workspace is strictly isolated and private. Bookmark your link for daily use._`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function openFirebaseConfigModal() {
+      const existing = localStorage.getItem('wfis_saas_firebase_cfg') || '';
+      document.getElementById('firebase-config-input').value = existing;
+      openModal('firebase-config-modal');
+    }
+
+    function saveFirebaseConfig() {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) {
+        showToast('Please paste your Firebase config JSON.', 'error');
+        return;
+      }
+      try {
+        // Allow JS object literal or valid JSON
+        const normalized = raw
+          .replace(/const\s+\w+\s*=\s*/, '')
+          .replace(/;$/, '')
+          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
+          .replace(/'/g, '"');
+        const cfg = JSON.parse(normalized);
+        if (!cfg.apiKey || !cfg.databaseURL) {
+          showToast('Config must include apiKey and databaseURL.', 'error');
+          return;
+        }
+        localStorage.setItem('wfis_saas_firebase_cfg', JSON.stringify(cfg, null, 2));
+        if (window.CloudSync) {
+          window.CloudSync.connect(cfg);
+        }
+        closeModal('firebase-config-modal');
+        showToast('Firebase Realtime Sync connected!');
+      } catch (err) {
+        showToast('Invalid JSON format. Please check your Firebase config.', 'error');
+      }
+    }
+
+    function disconnectFirebase() {
+      localStorage.removeItem('wfis_saas_firebase_cfg');
+      if (window.CloudSync) {
+        window.CloudSync.isConnected = false;
+        window.CloudSync.setStatus(false, 'Local Mode (Offline Ready)');
+      }
+      closeModal('firebase-config-modal');
+      showToast('Disconnected from Firebase. Running in Local Mode.');
+    }
+
+    // =========================================================================
+    // HEADER, BRANDING, ROLE ENFORCEMENT & DASHBOARD RENDERING
+    // =========================================================================
+    function syncSchoolBrandingUI() {
+      const p = window.appState.profile;
+      const index = getTenantsIndex();
+      const isBursar = !window.isMasterMode && window.appMode === 'bursar';
+
+      document.title = `${p.name} | School Registry & Fee Portal`;
+      document.getElementById('sidebar-school-name').textContent = p.name;
+      document.getElementById('sidebar-school-slug').textContent = p.id;
+      document.getElementById('sidebar-term-badge').innerHTML = `<i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>${p.academicYear} • ${p.term}`;
+      document.getElementById('sidebar-mode-badge').textContent = window.isMasterMode ? 'Super Admin' : (isBursar ? 'Bursar Desk' : 'School Admin');
+      document.getElementById('sidebar-motto').textContent = `"${p.motto}"`;
+      document.getElementById('sidebar-tenant-count').textContent = index.length;
+
+      document.getElementById('mobile-school-name').textContent = p.name;
+      document.getElementById('mobile-school-sub').textContent = `${p.academicYear} • ${p.term}`;
+
+      // Toggle Master Super-Admin UI vs Strictly Isolated School Tenant UI
+      document.getElementById('master-portfolio-btn').classList.toggle('hidden', !window.isMasterMode);
+      document.getElementById('mobile-master-btn').classList.toggle('hidden', !window.isMasterMode);
+      document.getElementById('super-admin-top-banner').classList.toggle('hidden', !window.isMasterMode);
+      document.getElementById('isolated-tenant-badge').classList.toggle('hidden', window.isMasterMode);
+
+      const topBadge = document.getElementById('topbar-access-badge');
+      if (window.isMasterMode) {
+        document.getElementById('master-banner-school-name').textContent = p.name;
+        document.getElementById('master-banner-count').textContent = index.length;
+        topBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200';
+        topBadge.innerHTML = '<i class="fa-solid fa-crown text-amber-500"></i> Super Admin • Master Mode';
+      } else {
+        topBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200';
+        topBadge.innerHTML = `<i class="fa-solid fa-lock text-emerald-600"></i> Isolated Tenant • ${isBursar ? 'Bursar Role' : 'Admin Role'}`;
+      }
+
+      // Enforce Bursar Role Restrictions (cannot edit school settings/PINs, teachers, or wipe data)
+      document.getElementById('nav-settings').classList.toggle('hidden', isBursar);
+      document.getElementById('topbar-share-btn').classList.toggle('hidden', isBursar);
+      document.getElementById('edit-teacher-top-btn').classList.toggle('hidden', isBursar);
+      document.getElementById('restore-json-label').classList.toggle('hidden', isBursar);
+      document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar);
+
+      document.querySelectorAll('.currency-label').forEach(el => {
+        el.textContent = p.currency || 'GHS';
+      });
+    }
+
+    function renderDashboard() {
+      const students = window.appState.students;
+      const currency = cur();
+      const totalStudents = students.length;
+      const boys = students.filter(s => s.gender === 'Male').length;
+      const girls = students.filter(s => s.gender === 'Female').length;
+
+      let totalExpected = 0;
+      let totalCollected = 0;
+      let owingStudentsCount = 0;
+      let paidStudentsCount = 0;
+
+      students.forEach(s => {
+        const due = Number(s.feeDue) || 0;
+        const paid = Number(s.feePaid) || 0;
+        totalExpected += due;
+        totalCollected += paid;
+        if (due - paid > 0) owingStudentsCount++;
+        else paidStudentsCount++;
+      });
+
+      const totalOutstanding = Math.max(0, totalExpected - totalCollected);
+      const collectionRate = totalExpected > 0 ? Math.min(100, Math.round((totalCollected / totalExpected) * 100)) : 0;
+
+      document.getElementById('kpi-total-students').textContent = totalStudents;
+      document.getElementById('kpi-gender-split').textContent = `${boys} Boys • ${girls} Girls`;
+      document.getElementById('kpi-expected-fees').textContent = formatMoney(totalExpected);
+      document.getElementById('kpi-collected-fees').textContent = formatMoney(totalCollected);
+      document.getElementById('kpi-collection-bar').style.width = `${collectionRate}%`;
+      document.getElementById('kpi-collection-rate').textContent = `${collectionRate}%`;
+      document.getElementById('kpi-outstanding-fees').textContent = formatMoney(totalOutstanding);
+      document.getElementById('kpi-owing-count').textContent = `${owingStudentsCount} student(s) with balance due`;
+
+      document.getElementById('dash-paid-badge').textContent = `${paidStudentsCount} Paid`;
+      document.getElementById('dash-owing-badge').textContent = `${owingStudentsCount} Owing`;
+
+      // Recent Fee Transactions
+      const recentTbody = document.getElementById('dashboard-recent-payments');
+      const recentPayments = [...window.appState.payments].slice(-6).reverse();
+      if (recentPayments.length === 0) {
+        recentTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No fee payments recorded yet for this school.</td></tr>`;
+      } else {
+        recentTbody.innerHTML = recentPayments.map(p => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-5 font-mono text-xs font-bold text-slate-900">${p.receiptNo}</td>
+            <td class="py-3 px-4">
+              <p class="font-semibold text-slate-800 text-xs">${p.studentName}</p>
+              <p class="text-[11px] text-slate-400">${p.className} • ${p.date}</p>
+            </td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+                ${p.method}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right font-bold text-emerald-700 text-xs">+ ${currency} ${formatMoney(p.amount)}</td>
+            <td class="py-3 px-5 text-right">
+              <button onclick="viewReceipt('${p.receiptNo}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition cursor-pointer">
+                <i class="fa-solid fa-receipt mr-1"></i>Receipt
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Enrollment Breakdown by Grade
+      const breakdownEl = document.getElementById('dashboard-class-breakdown');
+      const classesList = window.appState.classes;
+      const activeClasses = classesList.map(g => {
+        const count = students.filter(s => s.className === g.name).length;
+        return { name: g.name, count };
+      });
+      const maxCount = Math.max(1, ...activeClasses.map(c => c.count));
+
+      breakdownEl.innerHTML = activeClasses.map(c => {
+        const pct = Math.round((c.count / maxCount) * 100);
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${c.name}</span>
+              <span class="font-bold text-slate-900">${c.count} <span class="font-normal text-slate-400">pupil${c.count === 1 ? '' : 's'}</span></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${c.count > 0 ? 'bg-slate-800' : 'bg-transparent'} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // MASTER STUDENT REGISTRY CRUD & WHATSAPP FEE REMINDERS
+    // =========================================================================
+    function populateClassDropdowns() {
+      const classesList = window.appState.classes;
+      const optionsHTML = classesList.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
+      document.getElementById('stu-class').innerHTML = optionsHTML;
+      document.getElementById('tch-class').innerHTML = optionsHTML;
+      const currentFilter = document.getElementById('student-class-filter').value || 'ALL';
+      document.getElementById('student-class-filter').innerHTML =
+        `<option value="ALL">All Classes / Grades</option>` + optionsHTML;
+      document.getElementById('student-class-filter').value = currentFilter;
+    }
+
+    function sendWhatsAppFeeReminder(studentId) {
+      const s = window.appState.students.find(item => item.id === studentId);
+      if (!s) return;
+      const p = window.appState.profile;
+      const status = getFeeStatus(s);
+      const cleanPhone = s.phone.replace(/[^0-9]/g, '');
+      const waPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : cleanPhone;
+      const text = `Dear ${s.guardian},\n\nGreetings from *${p.name}* (${p.academicYear}, ${p.term}).\n\nThis is a friendly fee statement reminder for *${s.name}* (${s.id} - ${s.className}):\n• Termly Fee: ${cur()} ${formatMoney(s.feeDue)}\n• Paid to Date: ${cur()} ${formatMoney(s.feePaid)}\n• *Outstanding Balance: ${cur()} ${formatMoney(status.balance)}*\n\nThank you for your continued partnership.\n_${p.name} Bursar Office_`;
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function renderStudentsTable() {
+      const search = document.getElementById('student-search').value.trim().toLowerCase();
+      const classFilter = document.getElementById('student-class-filter').value;
+      const statusFilter = document.getElementById('student-status-filter').value;
+      const currency = cur();
+
+      const filtered = window.appState.students.filter(s => {
+        const st = getFeeStatus(s);
+        const matchesSearch =
+          s.id.toLowerCase().includes(search) ||
+          s.name.toLowerCase().includes(search) ||
+          s.guardian.toLowerCase().includes(search) ||
+          s.phone.toLowerCase().includes(search);
+        const matchesClass = classFilter === 'ALL' || s.className === classFilter;
+        const matchesStatus = statusFilter === 'ALL' || st.label === statusFilter;
+        return matchesSearch && matchesClass && matchesStatus;
+      });
+
+      const tbody = document.getElementById('students-table-body');
+      const emptyState = document.getElementById('students-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(s => {
+        const status = getFeeStatus(s);
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${s.id}</td>
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-900 text-sm">${s.name}</p>
+              <p class="text-[11px] text-slate-500">${s.gender} • DOB: ${s.dob}</p>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 font-semibold text-xs">${s.className}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-medium text-slate-800 text-xs">${s.guardian}</p>
+              <p class="text-[11px] text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${s.phone}</p>
+            </td>
+            <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">${currency} ${formatMoney(s.feeDue)}</td>
+            <td class="py-3.5 px-4 text-right font-semibold text-emerald-700 whitespace-nowrap">${currency} ${formatMoney(s.feePaid)}</td>
+            <td class="py-3.5 px-4 text-right font-bold ${status.balance > 0 ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">
+              ${currency} ${formatMoney(status.balance)}
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${status.badge}">
+                ${status.label}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="openPaymentModal('${s.id}')" title="Record Fee Payment" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer">
+                  <i class="fa-solid fa-money-bill-wave text-xs"></i>
+                </button>
+                <button onclick="sendWhatsAppFeeReminder('${s.id}')" title="Send WhatsApp Fee Statement" class="p-2 rounded-lg bg-green-50 hover:bg-green-100 text-green-700 transition cursor-pointer">
+                  <i class="fa-brands fa-whatsapp text-xs"></i>
+                </button>
+                <button onclick="openStudentModal('${s.id}')" title="Edit Student" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                ${(!window.isMasterMode && window.appMode === 'bursar') ? '' : `
+                  <button onclick="confirmDeleteStudent('${s.id}')" title="Delete Student" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                `}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openStudentModal(studentId = null) {
+      const form = document.getElementById('student-form');
+      form.reset();
+      document.getElementById('student-modal-school-sub').textContent = `${window.appState.profile.name} Admissions`;
+
+      if (studentId) {
+        const s = window.appState.students.find(item => item.id === studentId);
+        if (!s) return;
+        document.getElementById('student-modal-title').textContent = 'Edit Student Record';
+        document.getElementById('stu-edit-id').value = s.id;
+        document.getElementById('stu-id').value = s.id;
+        document.getElementById('stu-name').value = s.name;
+        document.getElementById('stu-gender').value = s.gender;
+        document.getElementById('stu-dob').value = s.dob;
+        document.getElementById('stu-class').value = s.className;
+        document.getElementById('stu-guardian').value = s.guardian;
+        document.getElementById('stu-phone').value = s.phone;
+        document.getElementById('stu-admission').value = s.admissionDate;
+        document.getElementById('stu-fee-due').value = s.feeDue;
+        document.getElementById('stu-fee-paid').value = s.feePaid;
+      } else {
+        document.getElementById('student-modal-title').textContent = 'Enroll New Student';
+        document.getElementById('stu-edit-id').value = '';
+        document.getElementById('stu-id').value = generateNextStudentId();
+        document.getElementById('stu-admission').value = new Date().toISOString().split('T')[0];
+        document.getElementById('stu-class').value = 'Basic 1';
+        autoFillClassFee();
+        document.getElementById('stu-fee-paid').value = 0;
+      }
+      updateStudentModalBalance();
+      openModal('student-modal');
+    }
+
+    function autoFillClassFee() {
+      const selectedClass = document.getElementById('stu-class').value;
+      const gradeObj = window.appState.classes.find(g => g.name === selectedClass);
+      if (gradeObj && !document.getElementById('stu-edit-id').value) {
+        document.getElementById('stu-fee-due').value = gradeObj.defaultFee;
+        updateStudentModalBalance();
+      }
+    }
+
+    function updateStudentModalBalance() {
+      const due = parseFloat(document.getElementById('stu-fee-due').value) || 0;
+      const paid = parseFloat(document.getElementById('stu-fee-paid').value) || 0;
+      const bal = Math.max(0, due - paid);
+      const el = document.getElementById('stu-modal-balance');
+      el.textContent = `${cur()} ${formatMoney(bal)}`;
+      el.className = `px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold ${bal > 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+    }
+
+    function saveStudent(e) {
+      e.preventDefault();
+      const editId = document.getElementById('stu-edit-id').value;
+      const studentObj = {
+        id: document.getElementById('stu-id').value,
+        name: document.getElementById('stu-name').value.trim(),
+        gender: document.getElementById('stu-gender').value,
+        dob: document.getElementById('stu-dob').value,
+        className: document.getElementById('stu-class').value,
+        guardian: document.getElementById('stu-guardian').value.trim(),
+        phone: document.getElementById('stu-phone').value.trim(),
+        admissionDate: document.getElementById('stu-admission').value,
+        feeDue: parseFloat(document.getElementById('stu-fee-due').value) || 0,
+        feePaid: parseFloat(document.getElementById('stu-fee-paid').value) || 0
+      };
+
+      if (editId) {
+        const idx = window.appState.students.findIndex(s => s.id === editId);
+        if (idx !== -1) window.appState.students[idx] = studentObj;
+        showToast(`Updated record for ${studentObj.name}`);
+      } else {
+        window.appState.students.push(studentObj);
+        if (studentObj.feePaid > 0) {
+          window.appState.payments.push({
+            receiptNo: generateNextReceiptNo(),
+            date: studentObj.admissionDate,
+            studentId: studentObj.id,
+            studentName: studentObj.name,
+            className: studentObj.className,
+            amount: studentObj.feePaid,
+            method: 'Cash',
+            note: 'Initial Admission Fee Payment'
+          });
+        }
+        showToast(`Enrolled ${studentObj.name} (${studentObj.id})`);
+      }
+
+      closeModal('student-modal');
+      persistSchoolState();
+    }
+
+    function confirmDeleteStudent(studentId) {
+      if (!window.isMasterMode && window.appMode === 'bursar') {
+        showToast('Bursar role cannot delete student records.', 'error');
+        return;
+      }
+      const s = window.appState.students.find(item => item.id === studentId);
+      if (!s) return;
+      requestProtectedConfirmation(
+        'Delete Student Record?',
+        `Remove ${s.name} (${s.id}) from ${window.appState.profile.name}? This cannot be undone.`,
+        () => {
+          window.appState.students = window.appState.students.filter(item => item.id !== studentId);
+          persistSchoolState();
+          showToast(`Deleted record for ${s.name}`);
+        }
+      );
+    }
+
+    // =========================================================================
+    // FEE LEDGER & OFFICIAL PRINTABLE SCHOOL RECEIPT GENERATOR
+    // =========================================================================
+    function renderFeeLedger() {
+      const search = document.getElementById('fee-search').value.trim().toLowerCase();
+      const methodFilter = document.getElementById('fee-method-filter').value;
+      const currency = cur();
+
+      const filtered = [...window.appState.payments].reverse().filter(p => {
+        const matchesSearch =
+          p.receiptNo.toLowerCase().includes(search) ||
+          p.studentName.toLowerCase().includes(search) ||
+          p.studentId.toLowerCase().includes(search) ||
+          (p.note && p.note.toLowerCase().includes(search));
+        const matchesMethod = methodFilter === 'ALL' || p.method === methodFilter;
+        return matchesSearch && matchesMethod;
+      });
+
+      const tbody = document.getElementById('fee-ledger-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">No payment transactions recorded yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-slate-50/90 transition">
+          <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${p.receiptNo}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">${p.date}</td>
+          <td class="py-3.5 px-4">
+            <p class="font-bold text-slate-900 text-xs">${p.studentName}</p>
+            <p class="text-[11px] text-slate-500">${p.studentId} • ${p.className}</p>
+          </td>
+          <td class="py-3.5 px-4 whitespace-nowrap">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">${p.method}</span>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-slate-500 max-w-xs truncate">${p.note || '-'}</td>
+          <td class="py-3.5 px-4 text-right font-extrabold text-emerald-700 whitespace-nowrap">${currency} ${formatMoney(p.amount)}</td>
+          <td class="py-3.5 px-4 text-right whitespace-nowrap">
+            <button onclick="viewReceipt('${p.receiptNo}')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+              <i class="fa-solid fa-print text-amber-400"></i> Print Receipt
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openPaymentModal(preselectedStudentId = null) {
+      if (window.appState.students.length === 0) {
+        showToast('Please enroll a student first before recording payments.', 'error');
+        return;
+      }
+      const select = document.getElementById('pay-student-id');
+      const currency = cur();
+      select.innerHTML = window.appState.students.map(s => {
+        const bal = Math.max(0, (Number(s.feeDue) || 0) - (Number(s.feePaid) || 0));
+        return `<option value="${s.id}">${s.name} (${s.id}) — Bal: ${currency} ${formatMoney(bal)}</option>`;
+      }).join('');
+
+      if (preselectedStudentId) select.value = preselectedStudentId;
+
+      document.getElementById('pay-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('pay-note').value = '';
+      onPaymentStudentChange();
+      openModal('payment-modal');
+    }
+
+    function onPaymentStudentChange() {
+      const studentId = document.getElementById('pay-student-id').value;
+      const s = window.appState.students.find(item => item.id === studentId);
+      if (!s) return;
+      const bal = Math.max(0, (Number(s.feeDue) || 0) - (Number(s.feePaid) || 0));
+      document.getElementById('pay-current-balance').textContent = `${cur()} ${formatMoney(bal)}`;
+      document.getElementById('pay-current-balance').className = `font-display font-bold text-base mt-0.5 ${bal > 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+      document.getElementById('pay-student-class').textContent = s.className;
+      document.getElementById('pay-amount').value = bal > 0 ? bal : '';
+    }
+
+    function submitPayment(e) {
+      e.preventDefault();
+      const studentId = document.getElementById('pay-student-id').value;
+      const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+      const date = document.getElementById('pay-date').value;
+      const method = document.getElementById('pay-method').value;
+      const note = document.getElementById('pay-note').value.trim();
+
+      const student = window.appState.students.find(s => s.id === studentId);
+      if (!student || amount <= 0) return;
+
+      student.feePaid = (Number(student.feePaid) || 0) + amount;
+
+      const receiptNo = generateNextReceiptNo();
+      window.appState.payments.push({
+        receiptNo,
+        date,
+        studentId: student.id,
+        studentName: student.name,
+        className: student.className,
+        amount,
+        method,
+        note: note || 'Tuition Fee Payment'
+      });
+
+      closeModal('payment-modal');
+      persistSchoolState();
+      showToast(`Payment of ${cur()} ${formatMoney(amount)} recorded!`);
+      viewReceipt(receiptNo);
+    }
+
+    function viewReceipt(receiptNo) {
+      const payment = window.appState.payments.find(p => p.receiptNo === receiptNo);
+      if (!payment) return;
+
+      const p = window.appState.profile;
+      const currency = cur();
+      const student = window.appState.students.find(s => s.id === payment.studentId);
+      const totalBilled = student ? Number(student.feeDue) : payment.amount;
+      const cumulativePaid = student ? Number(student.feePaid) : payment.amount;
+      const balanceRemaining = Math.max(0, totalBilled - cumulativePaid);
+
+      // Dynamic active school branding on receipt
+      document.getElementById('rec-school-name').textContent = p.name.toUpperCase();
+      document.getElementById('rec-school-address').textContent = `${p.address} • Tel: ${p.contact}`;
+      document.getElementById('rec-school-motto').textContent = `Motto: ${p.motto}`;
+      document.getElementById('rec-footer-school').textContent = p.name;
+      document.getElementById('rec-academic-term').textContent = `${p.academicYear} – ${p.term}`;
+
+      document.getElementById('rec-number').textContent = payment.receiptNo;
+      document.getElementById('rec-date').textContent = payment.date;
+      document.getElementById('rec-student-name').textContent = payment.studentName;
+      document.getElementById('rec-student-id-class').textContent = `${payment.studentId} • ${payment.className}`;
+      document.getElementById('rec-method').textContent = payment.method;
+      document.getElementById('rec-note').textContent = payment.note || 'School Tuition Fee';
+
+      document.getElementById('rec-total-billed').textContent = `${currency} ${formatMoney(totalBilled)}`;
+      document.getElementById('rec-amount-paid').textContent = `${currency} ${formatMoney(payment.amount)}`;
+      document.getElementById('rec-total-paid').textContent = `${currency} ${formatMoney(cumulativePaid)}`;
+      document.getElementById('rec-balance').textContent = `${currency} ${formatMoney(balanceRemaining)}`;
+      document.getElementById('rec-balance').className = balanceRemaining > 0 ? 'text-rose-600' : 'text-emerald-700';
+
+      openModal('receipt-modal');
+    }
+
+    // =========================================================================
+    // CLASSES, FEE STRUCTURE & TEACHER DIRECTORY
+    // =========================================================================
+    function renderClassesDirectory() {
+      const grid = document.getElementById('classes-grid');
+      const currency = cur();
+      grid.innerHTML = window.appState.classes.map(grade => {
+        const classStudents = window.appState.students.filter(s => s.className === grade.name);
+        const totalCollected = classStudents.reduce((acc, s) => acc + (Number(s.feePaid) || 0), 0);
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="px-3 py-1 rounded-xl bg-slate-900 text-amber-400 font-display font-bold text-xs tracking-wide">
+                  ${grade.name}
+                </span>
+                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  <i class="fa-solid fa-users mr-1 text-slate-700"></i> ${classStudents.length} Pupils
+                </span>
+              </div>
+
+              <div class="flex items-start gap-3 mt-4">
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0 font-bold">
+                  <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm text-slate-900 truncate">${grade.teacherName}</p>
+                  <p class="text-xs text-slate-500 truncate">${grade.qualification}</p>
+                  <p class="text-xs text-slate-600 font-medium mt-1">
+                    <i class="fa-solid fa-phone text-[10px] mr-1 text-emerald-600"></i>${grade.phone}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div>
+                <span class="text-slate-400">Term Rate:</span>
+                <span class="font-bold text-slate-800 ml-1">${currency} ${formatMoney(grade.defaultFee)}</span>
+                <span class="block text-[10px] text-emerald-700 font-semibold mt-0.5">Collected: ${currency} ${formatMoney(totalCollected)}</span>
+              </div>
+              ${(!window.isMasterMode && window.appMode === 'bursar') ? '' : `
+                <button onclick="openTeacherModal('${grade.name}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-pen"></i> Edit
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openTeacherModal(className = null) {
+      const select = document.getElementById('tch-class');
+      if (className) select.value = className;
+      onTeacherClassSelect();
+      openModal('teacher-modal');
+    }
+
+    function onTeacherClassSelect() {
+      const className = document.getElementById('tch-class').value;
+      const existing = window.appState.classes.find(c => c.name === className);
+      if (!existing) return;
+      document.getElementById('tch-fee').value = existing.defaultFee;
+      document.getElementById('tch-name').value = existing.teacherName;
+      document.getElementById('tch-phone').value = existing.phone;
+      document.getElementById('tch-qual').value = existing.qualification;
+    }
+
+    function saveTeacher(e) {
+      e.preventDefault();
+      const className = document.getElementById('tch-class').value;
+      const idx = window.appState.classes.findIndex(c => c.name === className);
+      if (idx !== -1) {
+        window.appState.classes[idx] = {
+          name: className,
+          defaultFee: parseFloat(document.getElementById('tch-fee').value) || 0,
+          teacherName: document.getElementById('tch-name').value.trim(),
+          phone: document.getElementById('tch-phone').value.trim(),
+          qualification: document.getElementById('tch-qual').value.trim()
+        };
+      }
+      closeModal('teacher-modal');
+      persistSchoolState();
+      showToast(`Updated ${className} teacher & fee rate`);
+    }
+
+    // =========================================================================
+    // SCHOOL PROFILE SETTINGS & PIN PROTECTION
+    // =========================================================================
+    function populateSettingsForm() {
+      const p = window.appState.profile;
+      document.getElementById('settings-tenant-badge').textContent = `?school=${p.id}`;
+      document.getElementById('set-name').value = p.name;
+      document.getElementById('set-motto').value = p.motto;
+      document.getElementById('set-address').value = p.address;
+      document.getElementById('set-contact').value = p.contact;
+      document.getElementById('set-prefix').value = p.prefix;
+      document.getElementById('set-currency').value = p.currency || 'GHS';
+      document.getElementById('set-year').value = p.academicYear;
+      document.getElementById('set-term').value = p.term;
+      document.getElementById('set-pin').value = p.pin || '1234';
+      document.getElementById('set-bursar-pin').value = p.bursarPin || '2222';
+    }
+
+    function saveSchoolSettings(e) {
+      e.preventDefault();
+      if (!window.isMasterMode && window.appMode === 'bursar') {
+        showToast('Bursar role cannot modify school settings.', 'error');
+        return;
+      }
+      const p = window.appState.profile;
+      p.name = document.getElementById('set-name').value.trim();
+      p.motto = document.getElementById('set-motto').value.trim();
+      p.address = document.getElementById('set-address').value.trim();
+      p.contact = document.getElementById('set-contact').value.trim();
+      p.prefix = document.getElementById('set-prefix').value.trim().toUpperCase() || 'SCH';
+      p.currency = document.getElementById('set-currency').value.trim().toUpperCase() || 'GHS';
+      p.academicYear = document.getElementById('set-year').value.trim();
+      p.term = document.getElementById('set-term').value;
+      p.pin = document.getElementById('set-pin').value.trim() || '1234';
+      p.bursarPin = document.getElementById('set-bursar-pin').value.trim() || '2222';
+
+      const idxList = getTenantsIndex();
+      const idx = idxList.findIndex(t => t.id === p.id);
+      if (idx !== -1) {
+        idxList[idx].name = p.name;
+        idxList[idx].prefix = p.prefix;
+        idxList[idx].address = p.address;
+        idxList[idx].contact = p.contact;
+        saveTenantsIndex(idxList);
+      }
+
+      persistSchoolState();
+      showToast('School profile & role PINs updated!');
+    }
+
+    function requestProtectedConfirmation(title, desc, onConfirmCallback) {
+      // Master Super-Admin bypasses individual school deletion PIN; isolated School Admin confirms with School Admin PIN
+      const pinRequired = window.isMasterMode ? '' : (window.appState.profile.pin || '').trim();
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+
+      const pinBox = document.getElementById('confirm-pin-box');
+      const pinInput = document.getElementById('confirm-pin-input');
+      pinInput.value = '';
+      pinBox.classList.toggle('hidden', !pinRequired);
+
+      const btn = document.getElementById('confirm-proceed-btn');
+      btn.onclick = () => {
+        if (pinRequired && pinInput.value.trim() !== pinRequired) {
+          showToast('Incorrect School Admin PIN!', 'error');
+          return;
+        }
+        closeModal('confirm-modal');
+        onConfirmCallback();
+      };
+      openModal('confirm-modal');
+    }
+
+    // =========================================================================
+    // EXCEL (.XLSX), CSV & JSON BACKUP / RESET
+    // =========================================================================
+    function exportMasterExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          exportStudentsCSV();
+          return;
+        }
+        const p = window.appState.profile;
+        const currency = cur();
+        const wb = XLSX.utils.book_new();
+
+        const studentRows = window.appState.students.map(s => {
+          const st = getFeeStatus(s);
+          return {
+            'Student ID': s.id,
+            'Full Name': s.name,
+            'Gender': s.gender,
+            'Date of Birth': s.dob,
+            'Class / Grade': s.className,
+            'Guardian Name': s.guardian,
+            'Guardian Phone': s.phone,
+            'Admission Date': s.admissionDate,
+            [`Termly Fee Due (${currency})`]: Number(s.feeDue),
+            [`Amount Paid (${currency})`]: Number(s.feePaid),
+            [`Balance Remaining (${currency})`]: st.balance,
+            'Fee Status': st.label
+          };
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(studentRows), 'Student Registry');
+
+        const paymentRows = window.appState.payments.map(pay => ({
+          'Receipt Number': pay.receiptNo,
+          'Date': pay.date,
+          'Student ID': pay.studentId,
+          'Student Name': pay.studentName,
+          'Class / Grade': pay.className,
+          [`Amount Paid (${currency})`]: Number(pay.amount),
+          'Payment Method': pay.method,
+          'Reference / Note': pay.note
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paymentRows), 'Fee Payment Ledger');
+
+        const classRows = window.appState.classes.map(c => ({
+          'Class / Grade': c.name,
+          [`Standard Term Fee (${currency})`]: Number(c.defaultFee),
+          'Assigned Form Teacher': c.teacherName,
+          'Teacher Phone': c.phone,
+          'Enrolled Pupils': window.appState.students.filter(s => s.className === c.name).length
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(classRows), 'Classes & Teachers');
+
+        const safeSlug = p.id.replace(/[^a-z0-9-]/gi, '_');
+        XLSX.writeFile(wb, `${safeSlug}_Registry_${new Date().toISOString().split('T')[0]}.xlsx`);
+        showToast('Multi-sheet Excel workbook exported!');
+      } catch (err) {
+        exportStudentsCSV();
+      }
+    }
+
+    function exportStudentsCSV() {
+      const currency = cur();
+      const headers = ['Student ID', 'Full Name', 'Gender', 'DOB', 'Class', 'Guardian', 'Phone', 'Admission Date', `Fee Due (${currency})`, `Paid (${currency})`, `Balance (${currency})`, 'Status'];
+      const rows = window.appState.students.map(s => {
+        const st = getFeeStatus(s);
+        return [s.id, `"${s.name}"`, s.gender, s.dob, `"${s.className}"`, `"${s.guardian}"`, `"${s.phone}"`, s.admissionDate, s.feeDue, s.feePaid, st.balance, st.label].join(',');
+      });
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const link = document.createElement('a');
+      link.setAttribute('href', encodeURI(csvContent));
+      link.setAttribute('download', `${window.currentSchoolId}_Students_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('CSV file downloaded!');
+    }
+
+    function downloadJSONBackup() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(window.appState, null, 2));
+      const link = document.createElement('a');
+      link.setAttribute('href', dataStr);
+      link.setAttribute('download', `${window.currentSchoolId}_Backup_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast('School JSON backup downloaded!');
+    }
+
+    function restoreJSONBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.students) && Array.isArray(parsed.payments)) {
+            window.appState.students = parsed.students;
+            window.appState.payments = parsed.payments;
+            if (Array.isArray(parsed.classes)) window.appState.classes = parsed.classes;
+            persistSchoolState();
+            showToast('School records restored from JSON!');
+          } else {
+            showToast('Invalid school backup JSON format.', 'error');
+          }
+        } catch (err) {
+          showToast('Failed to read backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openConfirmModal(actionType) {
+      if (actionType === 'seed') {
+        requestProtectedConfirmation(
+          'Load Sample Student Records?',
+          `Populate sample students and fee receipts into ${window.appState.profile.name} using prefix ${window.appState.profile.prefix}?`,
+          () => {
+            const seeded = buildSeedDataForSchool(window.appState.profile, true);
+            window.appState.students = seeded.students;
+            window.appState.payments = seeded.payments;
+            persistSchoolState();
+            showToast('Sample student records loaded!');
+          }
+        );
+      } else {
+        requestProtectedConfirmation(
+          'Clear All Records for This School?',
+          `Erase all students and fee receipts for ${window.appState.profile.name} to start fresh?`,
+          () => {
+            window.appState.students = [];
+            window.appState.payments = [];
+            persistSchoolState();
+            showToast('All student and fee records cleared.');
+          }
+        );
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    function refreshAllViews() {
+      syncSchoolBrandingUI();
+      populateClassDropdowns();
+      renderDashboard();
+      renderStudentsTable();
+      renderFeeLedger();
+      renderClassesDirectory();
+    }
+
+    window.onload = function () {
+      const initialSchool = resolveAccessContextFromURL();
+      window.currentSchoolId = initialSchool;
+      window.appState = loadTenantState(initialSchool);
+
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.subscribeToSchool(initialSchool);
+      }
+
+      configureSecurityGateUI();
+    };
+  </script>
+</body>
+</html>
