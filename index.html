@@ -152,7 +152,6 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <!-- Master-Only Mobile Switcher Button -->
         <button id="mobile-master-btn" onclick="openSchoolSwitcherModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">
           <i class="fa-solid fa-crown"></i>
         </button>
@@ -195,13 +194,13 @@
               <span id="sidebar-mode-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold uppercase text-[10px]">Admin</span>
             </div>
 
-            <!-- Isolated School Security Indicator (Visible ONLY to Isolated Schools) -->
+            <!-- Isolated School Security Indicator -->
             <div id="isolated-tenant-badge" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 border border-slate-700/80 text-[11px] font-semibold text-emerald-400 flex items-center justify-between">
               <span><i class="fa-solid fa-shield-halved mr-1.5"></i> Isolated School Tenant</span>
               <i class="fa-solid fa-lock text-slate-400"></i>
             </div>
 
-            <!-- Super-Admin Master Console Button (Visible ONLY when unlocked as Master Super-Admin) -->
+            <!-- Super-Admin Master Console Button -->
             <button id="master-portfolio-btn" onclick="openSchoolSwitcherModal()" class="hidden w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 border border-indigo-400/30 text-xs font-bold text-white flex items-center justify-between shadow-md transition cursor-pointer">
               <span><i class="fa-solid fa-crown text-amber-300 mr-1.5"></i> Master School Portfolio</span>
               <span id="sidebar-tenant-count" class="px-2 py-0.5 rounded-md bg-slate-950/60 text-amber-300 text-[10px] font-mono">1</span>
@@ -223,6 +222,10 @@
           <button onclick="switchTab('fees')" id="nav-fees" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
             <i class="fa-solid fa-file-invoice-dollar w-5 text-slate-400"></i>
             <span>Fee Ledger & Receipts</span>
+          </button>
+          <button onclick="switchTab('canteen')" id="nav-canteen" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-utensils w-5 text-amber-400"></i>
+            <span>Canteen & Feeding Wallet</span>
           </button>
           <button onclick="switchTab('classes')" id="nav-classes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
             <i class="fa-solid fa-chalkboard-user w-5 text-slate-400"></i>
@@ -253,7 +256,7 @@
     <!-- Main Workspace Area -->
     <main class="flex-1 flex flex-col min-w-0">
 
-      <!-- Super-Admin Master Portfolio Top Banner (Visible ONLY in Master Mode) -->
+      <!-- Super-Admin Master Portfolio Top Banner -->
       <div id="super-admin-top-banner" class="hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white px-6 py-2.5 border-b border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2.5">
           <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
@@ -273,11 +276,9 @@
         <div>
           <div class="flex flex-wrap items-center gap-2.5">
             <h2 id="page-title" class="font-display font-bold text-lg sm:text-xl text-slate-900">Executive Dashboard</h2>
-            <!-- Access Mode Badge -->
             <span id="topbar-access-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
               <i class="fa-solid fa-lock text-amber-600"></i> Isolated Tenant Locked
             </span>
-            <!-- Cloud Sync Live Status Pill -->
             <button onclick="openFirebaseConfigModal()" id="cloud-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
               <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
               <span id="cloud-status-text">Local Mode (Offline Ready)</span>
@@ -304,9 +305,7 @@
 
         <!-- ==================== TAB 1: EXECUTIVE DASHBOARD ==================== -->
         <section id="tab-dashboard" class="space-y-6">
-          <!-- KPI Cards Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <!-- Total Enrolled -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Enrolled</span>
@@ -321,7 +320,6 @@
               <p id="kpi-gender-split" class="text-xs text-slate-500 mt-2">0 Boys • 0 Girls</p>
             </div>
 
-            <!-- Expected Fees -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expected Term Fees</span>
@@ -336,7 +334,6 @@
               <p class="text-xs text-slate-500 mt-2">Total billed across all grades</p>
             </div>
 
-            <!-- Total Collected -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Collected</span>
@@ -356,7 +353,6 @@
               </div>
             </div>
 
-            <!-- Outstanding Balance -->
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Outstanding Arrears</span>
@@ -372,14 +368,12 @@
             </div>
           </div>
 
-          <!-- Two-Column Dashboard Breakdown -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- Recent Fee Transactions -->
             <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
               <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
                   <h3 class="font-display font-bold text-base text-slate-900">Recent Fee Transactions</h3>
-                  <p class="text-xs text-slate-500">Latest tuition & school fee receipts issued</p>
+                  <p class="text-xs text-slate-500">Latest tuition, canteen & school fee receipts issued</p>
                 </div>
                 <button onclick="switchTab('fees')" class="text-xs font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1 cursor-pointer">
                   View Ledger <i class="fa-solid fa-arrow-right"></i>
@@ -401,7 +395,6 @@
               </div>
             </div>
 
-            <!-- Enrollment Breakdown by Grade Level -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between mb-4">
@@ -428,7 +421,6 @@
 
         <!-- ==================== TAB 2: MASTER STUDENT REGISTRY ==================== -->
         <section id="tab-students" class="hidden space-y-5">
-          <!-- Filter & Search Toolbar -->
           <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
               <div class="relative flex-1 max-w-md">
@@ -450,7 +442,6 @@
             </button>
           </div>
 
-          <!-- Master Student Table -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -460,7 +451,7 @@
                     <th class="py-3.5 px-4">Full Name & Biodata</th>
                     <th class="py-3.5 px-4">Class / Grade</th>
                     <th class="py-3.5 px-4">Guardian Contact</th>
-                    <th class="py-3.5 px-4 text-right">Term Fee</th>
+                    <th class="py-3.5 px-4 text-right">Term Bill</th>
                     <th class="py-3.5 px-4 text-right">Paid</th>
                     <th class="py-3.5 px-4 text-right">Balance</th>
                     <th class="py-3.5 px-4 text-center">Status</th>
@@ -517,6 +508,104 @@
                   </tr>
                 </thead>
                 <tbody id="fee-ledger-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3B: CANTEEN & FEEDING WALLET ==================== -->
+        <section id="tab-canteen" class="hidden space-y-5">
+          <!-- Canteen KPI Summary Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Feeding Subscribers</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bowl-food"></i></span>
+              </div>
+              <p id="canteen-kpi-subscribers" class="font-display font-extrabold text-2xl text-slate-900 mt-2">0 Pupils</p>
+              <p id="canteen-kpi-plan-split" class="text-xs text-slate-500 mt-1">Daily • Weekly • Monthly • Termly</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Canteen Wallet Credit</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+              </div>
+              <p id="canteen-kpi-credit" class="font-display font-extrabold text-2xl text-emerald-700 mt-2">GHS 0.00</p>
+              <p class="text-xs text-slate-500 mt-1">Prepaid meal balances held</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Friday Canteen Arrears</span>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-brands fa-whatsapp"></i></span>
+              </div>
+              <p id="canteen-kpi-arrears" class="font-display font-extrabold text-2xl text-rose-600 mt-2">GHS 0.00</p>
+              <p id="canteen-kpi-owing-count" class="text-xs text-slate-500 mt-1">0 pupils owing canteen fees</p>
+            </div>
+          </div>
+
+          <!-- Daily Meal Roll Call, Holiday Skip & Top-Up Toolbar -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Feeding Date</label>
+                  <input type="date" id="canteen-active-date" onchange="renderCanteenTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-slate-800" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Filter Plan / Status</label>
+                  <select id="canteen-filter" onchange="renderCanteenTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 focus:outline-none focus:border-slate-800">
+                    <option value="ALL">All Active Feeders</option>
+                    <option value="OWING">Owing Canteen (Friday List)</option>
+                    <option value="Daily">Daily Plan Pupils</option>
+                    <option value="Weekly">Weekly Plan Pupils</option>
+                    <option value="Monthly">Monthly Plan Pupils</option>
+                    <option value="Termly">Termly Plan Pupils</option>
+                    <option value="Exempt">Exempt (Own Food)</option>
+                  </select>
+                </div>
+                <div class="pt-4">
+                  <button onclick="toggleCanteenHoliday()" id="canteen-holiday-btn" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-calendar-xmark"></i> Mark Holiday / No-Feeding Day
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="chargeAllPresentForDate()" id="canteen-charge-day-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                  <i class="fa-solid fa-check-double text-amber-400"></i> Bill Today's Meals (Skip Exempt/Holidays)
+                </button>
+                <button onclick="openCanteenTopupModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                  <i class="fa-solid fa-plus-circle"></i> Record Canteen Payment
+                </button>
+              </div>
+            </div>
+
+            <!-- Holiday Banner -->
+            <div id="canteen-holiday-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold flex items-center justify-between">
+              <span><i class="fa-solid fa-umbrella-beach mr-2 text-amber-600"></i><strong>Public Holiday / Non-Feeding Day:</strong> No canteen charges apply for this date.</span>
+              <button onclick="toggleCanteenHoliday()" class="underline font-bold text-amber-900 cursor-pointer">Re-enable Feeding</button>
+            </div>
+          </div>
+
+          <!-- Canteen Student Wallet & Friday Reminders Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-bell text-amber-600 mr-1.5"></i>Pupil Feeding Wallets & Friday Arrears Reminders</span>
+              <span class="text-[11px] text-slate-500">Holidays & absences are excluded from daily/weekly deductions</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                    <th class="py-3 px-4">Student</th>
+                    <th class="py-3 px-4">Feeding Plan</th>
+                    <th class="py-3 px-4 text-right">Daily Rate</th>
+                    <th class="py-3 px-4 text-center">Meals Billed</th>
+                    <th class="py-3 px-4 text-right">Wallet Balance</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="canteen-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -686,7 +775,7 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL A: MASTER SUPER-ADMIN PORTFOLIO & ENROLLMENT (MASTER ONLY) ==================== -->
+  <!-- ==================== MODAL A: MASTER SUPER-ADMIN PORTFOLIO & ENROLLMENT ==================== -->
   <div id="school-switcher-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between">
@@ -705,7 +794,6 @@
       </div>
 
       <div class="p-6 space-y-6">
-        <!-- Master Super-Admin PIN & Portfolio KPIs -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
@@ -736,13 +824,11 @@
           </form>
         </div>
 
-        <!-- Enrolled Schools List -->
         <div>
           <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Active & Suspended School Tenants</h4>
           <div id="enrolled-schools-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-64 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- Enroll New School Form -->
         <div class="pt-5 border-t border-slate-200">
           <h4 class="font-display font-bold text-sm text-slate-900 mb-3 flex items-center gap-2">
             <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
@@ -882,17 +968,11 @@
       </div>
       <div class="p-6 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Connect your Firebase Web App config once to synchronize all enrolled schools in real time across Headteacher, Bursar, and Proprietor devices. Without Firebase, all data stays safely stored locally on this browser.
+          Connect your Firebase Web App config once to synchronize all enrolled schools in real time across Headteacher, Bursar, and Proprietor devices.
         </p>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Paste Firebase Config JSON or JS Object</label>
-          <textarea id="firebase-config-input" rows="6" placeholder='{
-  "apiKey": "AIzaSy...",
-  "authDomain": "your-app.firebaseapp.com",
-  "databaseURL": "https://your-app-default-rtdb.firebaseio.com",
-  "projectId": "your-app",
-  "appId": "1:123456:web:abcdef"
-}' class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-slate-800"></textarea>
+          <textarea id="firebase-config-input" rows="6" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-slate-800"></textarea>
         </div>
         <div class="flex items-center justify-between pt-2 border-t border-slate-100">
           <button type="button" onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
@@ -974,19 +1054,16 @@
           </div>
         </div>
 
+        <!-- Itemized Termly Billing Breakdown (Tuition, Books, Uniforms, Toiletries, Bus) -->
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-700"><i class="fa-solid fa-list-check mr-1.5 text-amber-600"></i>Itemized Termly Billing Breakdown</label>
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700"><i class="fa-solid fa-list-check mr-1.5 text-amber-600"></i>Termly Fee Schedule Breakdown</label>
             <span class="text-[11px] text-slate-500">Auto-calculates Total Termly Bill</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tuition Fee *</label>
               <input type="number" step="0.01" min="0" id="stu-fee-tuition" required oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Canteen / Feeding</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-canteen" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Books & Stationery</label>
@@ -1000,7 +1077,7 @@
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Toiletries & PTA</label>
               <input type="number" step="0.01" min="0" id="stu-fee-toiletries" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
             </div>
-            <div>
+            <div class="sm:col-span-2">
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bus / Other Levies</label>
               <input type="number" step="0.01" min="0" id="stu-fee-other" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
             </div>
@@ -1020,6 +1097,34 @@
               <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900">
                 GHS 0.00
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dedicated Canteen & Feeding Wallet Setup -->
+        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-amber-950"><i class="fa-solid fa-utensils mr-1.5 text-amber-600"></i>Canteen & Feeding Wallet Plan</label>
+            <span class="text-[11px] text-amber-800">Holidays skipped automatically</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Canteen Feeding Plan</label>
+              <select id="stu-canteen-plan" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600">
+                <option value="Daily">Daily Pay-As-You-Eat</option>
+                <option value="Weekly">Weekly Plan (Mon–Fri)</option>
+                <option value="Monthly">Monthly Plan</option>
+                <option value="Termly">Termly Lump Sum</option>
+                <option value="Exempt">Exempt (Brings Own Food)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Daily Meal Rate</label>
+              <input type="number" step="0.01" min="0" id="stu-canteen-daily-rate" value="15" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Canteen Credit Paid</label>
+              <input type="number" step="0.01" min="0" id="stu-canteen-credit" value="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-600" />
             </div>
           </div>
         </div>
@@ -1045,7 +1150,7 @@
             <i class="fa-solid fa-money-bill-wave"></i>
           </div>
           <div>
-            <h3 class="font-display font-bold text-base">Record Tuition Fee Payment</h3>
+            <h3 class="font-display font-bold text-base">Record School Fee Payment</h3>
             <p class="text-xs text-emerald-100">Auto-updates student ledger & generates receipt</p>
           </div>
         </div>
@@ -1087,7 +1192,6 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Category *</label>
             <select id="pay-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
               <option value="Tuition Fee">Tuition Fee</option>
-              <option value="Canteen / Feeding">Canteen / Feeding</option>
               <option value="Books & Stationery">Books & Stationery</option>
               <option value="School Uniforms">School Uniforms</option>
               <option value="Toiletries & PTA">Toiletries & PTA</option>
@@ -1108,7 +1212,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction Ref / Note</label>
-          <input type="text" id="pay-note" placeholder="e.g. MoMo ID or Term 1 Canteen & Books" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
+          <input type="text" id="pay-note" placeholder="e.g. MoMo ID or Term 1 Books & Uniforms" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
         </div>
 
         <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
@@ -1156,7 +1260,7 @@
           </div>
 
           <div class="my-4 bg-slate-100 border border-slate-200 rounded-lg px-4 py-2 flex items-center justify-between">
-            <span class="font-display font-extrabold text-sm text-slate-900 uppercase tracking-wider">Official Tuition Fee Receipt</span>
+            <span class="font-display font-extrabold text-sm text-slate-900 uppercase tracking-wider">Official School Fee Receipt</span>
             <span id="rec-number" class="font-mono font-bold text-sm text-rose-700">REC-2026-1001</span>
           </div>
 
@@ -1191,7 +1295,7 @@
 
           <div class="border-t border-b border-slate-200 py-4 my-4 space-y-2 text-sm">
             <div class="flex justify-between text-slate-600">
-              <span>Total Termly Tuition Billed:</span>
+              <span>Total Termly Bill:</span>
               <span id="rec-total-billed" class="font-semibold">GHS 0.00</span>
             </div>
             <div class="flex justify-between text-emerald-700 font-bold text-base bg-emerald-50/80 px-3 py-2 rounded-lg">
@@ -1290,6 +1394,63 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 6: RECORD CANTEEN PAYMENT (DAILY / WEEKLY / MONTHLY) ==================== -->
+  <div id="canteen-topup-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-amber-600 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-utensils"></i>
+          <div>
+            <h3 class="font-display font-bold text-base">Record Canteen Fee Payment</h3>
+            <p class="text-xs text-amber-100">Daily, Weekly, or Monthly feeding wallet top-up</p>
+          </div>
+        </div>
+        <button onclick="closeModal('canteen-topup-modal')" class="text-amber-100 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <form onsubmit="submitCanteenTopup(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Student *</label>
+          <select id="ct-student-id" required onchange="onCanteenStudentChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-amber-600"></select>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-slate-500">Current Wallet Status:</span>
+            <p id="ct-current-status" class="font-bold text-sm text-slate-900 mt-0.5">GHS 0.00</p>
+          </div>
+          <div class="text-right">
+            <span class="text-slate-500">Plan & Daily Rate:</span>
+            <p id="ct-plan-info" class="font-semibold text-slate-800 mt-0.5">-</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="quickFillCanteenDays(1)" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">+1 Day</button>
+          <button type="button" onclick="quickFillCanteenDays(5)" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer">+1 Week (5d)</button>
+          <button type="button" onclick="quickFillCanteenDays(20)" class="py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold cursor-pointer">+1 Month (20d)</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid *</label>
+            <input type="number" step="0.01" min="0.01" id="ct-amount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700 focus:outline-none focus:border-amber-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method *</label>
+            <select id="ct-method" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-amber-600">
+              <option value="Cash">Cash (Matron / Bursar)</option>
+              <option value="MTN MoMo">MTN MoMo</option>
+              <option value="Telecel Cash">Telecel Cash</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('canteen-topup-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">Save Canteen Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -1335,7 +1496,6 @@
           this.isConnected = true;
           this.setStatus(true, 'Cloud Synced: Live');
 
-          // Sync Master Portfolio Index & Master PIN across devices
           this.subscribeToMasterMeta();
 
           if (window.currentSchoolId) {
@@ -1403,11 +1563,11 @@
               profile: remoteData.profile,
               classes: remoteData.classes || getDefaultClasses(),
               students: remoteData.students || [],
-              payments: remoteData.payments || []
+              payments: remoteData.payments || [],
+              canteenHolidays: remoteData.canteenHolidays || []
             };
             localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(window.appState));
 
-            // Re-evaluate lock screen if still on gate (e.g., first login on a new phone or status toggled)
             const gateOverlay = document.getElementById('security-gate-overlay');
             if (gateOverlay && !gateOverlay.classList.contains('hidden') && typeof window.configureSecurityGateUI === 'function') {
               window.configureSecurityGateUI();
@@ -1561,11 +1721,12 @@
         showToast('Access restricted: Bursar role cannot view School Profile & PINs.', 'error');
         return;
       }
-      const tabs = ['dashboard', 'students', 'fees', 'classes', 'exports', 'settings'];
+      const tabs = ['dashboard', 'students', 'fees', 'canteen', 'classes', 'exports', 'settings'];
       const titles = {
         dashboard: ['Executive Dashboard', 'Real-time school enrollment metrics, fee collections & financial health'],
         students: ['Master Student Registry', 'Complete pupil biodata, guardian contacts & termly fee balances'],
         fees: ['Fee Ledger & Receipts', 'Record tuition payments & print official school receipts'],
+        canteen: ['Canteen & Feeding Wallet', 'Daily/Weekly/Monthly feeding plans, holiday skips & Friday arrears reminders'],
         classes: ['Classes & Fee Structure', 'Manage academic grades, termly fee rates & form teachers'],
         exports: ['Excel Exports & Backup', 'Download multi-sheet .xlsx workbooks, CSVs & JSON backups'],
         settings: ['School Profile & PINs', 'Configure school branding, ID prefixes & Admin/Bursar PINs']
@@ -1590,6 +1751,7 @@
       }
 
       if (tabName === 'settings') populateSettingsForm();
+      if (tabName === 'canteen') renderCanteenTab();
       if (window.innerWidth < 1024) {
         document.getElementById('sidebar').classList.add('-translate-x-full');
         document.getElementById('sidebar-backdrop').classList.add('hidden');
@@ -1621,26 +1783,26 @@
     function buildSeedDataForSchool(profile, withSampleStudents = true) {
       const classes = getDefaultClasses();
       if (!withSampleStudents) {
-        return { profile, classes, students: [], payments: [] };
+        return { profile, classes, students: [], payments: [], canteenHolidays: [] };
       }
       const pfx = (profile.prefix || 'WFIS').toUpperCase();
       const yr = new Date().getFullYear();
       const students = [
-        { id: `${pfx}-${yr}-001`, name: 'Kwame Boateng Mensah', gender: 'Male', dob: '2016-04-12', className: 'Basic 4', guardian: 'Mr. Kofi Mensah', phone: '024 412 8890', admissionDate: `${yr}-09-02`, feeDue: 1550, feePaid: 1550 },
-        { id: `${pfx}-${yr}-002`, name: 'Ama Serwaa Adjei', gender: 'Female', dob: '2017-08-23', className: 'Basic 3', guardian: 'Mrs. Gifty Adjei', phone: '055 890 1124', admissionDate: `${yr}-09-02`, feeDue: 1500, feePaid: 1000 },
-        { id: `${pfx}-${yr}-003`, name: 'Nana Yaw Osei-Tutu', gender: 'Male', dob: '2013-02-19', className: 'Basic 8 (JHS 2)', guardian: 'Dr. Kwabena Osei-Tutu', phone: '020 741 9920', admissionDate: `${yr}-09-03`, feeDue: 1900, feePaid: 1900 },
-        { id: `${pfx}-${yr}-004`, name: 'Abena Pokuaa Asante', gender: 'Female', dob: '2019-11-05', className: 'KG 2', guardian: 'Mr. Yaw Asante', phone: '024 901 3345', admissionDate: `${yr}-09-04`, feeDue: 1250, feePaid: 0 },
-        { id: `${pfx}-${yr}-005`, name: 'Efua Mansa Quayson', gender: 'Female', dob: '2014-06-30', className: 'Basic 6', guardian: 'Madam Comfort Quayson', phone: '054 221 7783', admissionDate: `${yr}-09-05`, feeDue: 1650, feePaid: 1200 },
-        { id: `${pfx}-${yr}-006`, name: 'Kojo Annan Nkrumah', gender: 'Male', dob: '2018-01-15', className: 'Basic 1', guardian: 'Mr. Kwesi Nkrumah', phone: '024 553 0091', admissionDate: `${yr}-09-06`, feeDue: 1450, feePaid: 1450 }
+        { id: `${pfx}-${yr}-001`, name: 'Kwame Boateng Mensah', gender: 'Male', dob: '2016-04-12', className: 'Basic 4', guardian: 'Mr. Kofi Mensah', phone: '024 412 8890', admissionDate: `${yr}-09-02`, feeDue: 1550, feePaid: 1550, canteenPlan: 'Weekly', canteenDailyRate: 15, canteenPaid: 75, canteenDaysBilled: [`${yr}-09-02`, `${yr}-09-03`, `${yr}-09-04`] },
+        { id: `${pfx}-${yr}-002`, name: 'Ama Serwaa Adjei', gender: 'Female', dob: '2017-08-23', className: 'Basic 3', guardian: 'Mrs. Gifty Adjei', phone: '055 890 1124', admissionDate: `${yr}-09-02`, feeDue: 1500, feePaid: 1000, canteenPlan: 'Daily', canteenDailyRate: 15, canteenPaid: 15, canteenDaysBilled: [`${yr}-09-02`, `${yr}-09-03`, `${yr}-09-04`] },
+        { id: `${pfx}-${yr}-003`, name: 'Nana Yaw Osei-Tutu', gender: 'Male', dob: '2013-02-19', className: 'Basic 8 (JHS 2)', guardian: 'Dr. Kwabena Osei-Tutu', phone: '020 741 9920', admissionDate: `${yr}-09-03`, feeDue: 1900, feePaid: 1900, canteenPlan: 'Monthly', canteenDailyRate: 15, canteenPaid: 300, canteenDaysBilled: [`${yr}-09-03`, `${yr}-09-04`] },
+        { id: `${pfx}-${yr}-004`, name: 'Abena Pokuaa Asante', gender: 'Female', dob: '2019-11-05', className: 'KG 2', guardian: 'Mr. Yaw Asante', phone: '024 901 3345', admissionDate: `${yr}-09-04`, feeDue: 1250, feePaid: 0, canteenPlan: 'Daily', canteenDailyRate: 15, canteenPaid: 0, canteenDaysBilled: [`${yr}-09-04`] },
+        { id: `${pfx}-${yr}-005`, name: 'Efua Mansa Quayson', gender: 'Female', dob: '2014-06-30', className: 'Basic 6', guardian: 'Madam Comfort Quayson', phone: '054 221 7783', admissionDate: `${yr}-09-05`, feeDue: 1650, feePaid: 1200, canteenPlan: 'Exempt', canteenDailyRate: 0, canteenPaid: 0, canteenDaysBilled: [] },
+        { id: `${pfx}-${yr}-006`, name: 'Kojo Annan Nkrumah', gender: 'Male', dob: '2018-01-15', className: 'Basic 1', guardian: 'Mr. Kwesi Nkrumah', phone: '024 553 0091', admissionDate: `${yr}-09-06`, feeDue: 1450, feePaid: 1450, canteenPlan: 'Weekly', canteenDailyRate: 15, canteenPaid: 75, canteenDaysBilled: [`${yr}-09-02`, `${yr}-09-03`] }
       ];
       const payments = [
-        { receiptNo: `REC-${yr}-1001`, date: `${yr}-09-02`, studentId: students[0].id, studentName: students[0].name, className: students[0].className, amount: 1550, method: 'MTN MoMo', note: 'Full Term 1 Tuition' },
-        { receiptNo: `REC-${yr}-1002`, date: `${yr}-09-02`, studentId: students[1].id, studentName: students[1].name, className: students[1].className, amount: 1000, method: 'Bank Transfer', note: 'First Installment' },
-        { receiptNo: `REC-${yr}-1003`, date: `${yr}-09-03`, studentId: students[2].id, studentName: students[2].name, className: students[2].className, amount: 1900, method: 'Cash', note: 'Full Term Payment' },
-        { receiptNo: `REC-${yr}-1004`, date: `${yr}-09-05`, studentId: students[4].id, studentName: students[4].name, className: students[4].className, amount: 1200, method: 'Telecel Cash', note: 'Part Fee Deposit' },
-        { receiptNo: `REC-${yr}-1005`, date: `${yr}-09-06`, studentId: students[5].id, studentName: students[5].name, className: students[5].className, amount: 1450, method: 'MTN MoMo', note: 'Full Admission & Tuition' }
+        { receiptNo: `REC-${yr}-1001`, date: `${yr}-09-02`, studentId: students[0].id, studentName: students[0].name, className: students[0].className, amount: 1550, category: 'Tuition Fee', method: 'MTN MoMo', note: 'Full Term 1 Tuition' },
+        { receiptNo: `REC-${yr}-1002`, date: `${yr}-09-02`, studentId: students[1].id, studentName: students[1].name, className: students[1].className, amount: 1000, category: 'Tuition Fee', method: 'Bank Transfer', note: 'First Installment' },
+        { receiptNo: `REC-${yr}-1003`, date: `${yr}-09-03`, studentId: students[2].id, studentName: students[2].name, className: students[2].className, amount: 1900, category: 'Tuition Fee', method: 'Cash', note: 'Full Term Payment' },
+        { receiptNo: `REC-${yr}-1004`, date: `${yr}-09-05`, studentId: students[4].id, studentName: students[4].name, className: students[4].className, amount: 1200, category: 'Tuition Fee', method: 'Telecel Cash', note: 'Part Fee Deposit' },
+        { receiptNo: `REC-${yr}-1005`, date: `${yr}-09-06`, studentId: students[5].id, studentName: students[5].name, className: students[5].className, amount: 1450, category: 'Tuition Fee', method: 'MTN MoMo', note: 'Full Admission & Tuition' }
       ];
-      return { profile, classes, students, payments };
+      return { profile, classes, students, payments, canteenHolidays: [] };
     }
 
     function getTenantsIndex() {
@@ -1675,7 +1837,10 @@
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          if (parsed && parsed.profile) return parsed;
+          if (parsed && parsed.profile) {
+            if (!Array.isArray(parsed.canteenHolidays)) parsed.canteenHolidays = [];
+            return parsed;
+          }
         } catch (e) {}
       }
       const index = getTenantsIndex();
@@ -1720,7 +1885,6 @@
     function resolveAccessContextFromURL() {
       const params = new URLSearchParams(window.location.search);
       const schoolParam = (params.get('school') || '').trim().toLowerCase();
-      const masterParam = params.get('master');
       const modeParam = (params.get('mode') || 'admin').trim().toLowerCase();
 
       if (schoolParam) {
@@ -2108,7 +2272,6 @@
       document.getElementById('mobile-school-name').textContent = p.name;
       document.getElementById('mobile-school-sub').textContent = `${p.academicYear} • ${p.term}`;
 
-      // Toggle Master Super-Admin UI vs Strictly Isolated School Tenant UI
       document.getElementById('master-portfolio-btn').classList.toggle('hidden', !window.isMasterMode);
       document.getElementById('mobile-master-btn').classList.toggle('hidden', !window.isMasterMode);
       document.getElementById('super-admin-top-banner').classList.toggle('hidden', !window.isMasterMode);
@@ -2125,7 +2288,6 @@
         topBadge.innerHTML = `<i class="fa-solid fa-lock text-emerald-600"></i> Isolated Tenant • ${isBursar ? 'Bursar Role' : 'Admin Role'}`;
       }
 
-      // Enforce Bursar Role Restrictions (cannot edit school settings/PINs, teachers, or wipe data)
       document.getElementById('nav-settings').classList.toggle('hidden', isBursar);
       if (isBursar) {
         const settingsTab = document.getElementById('tab-settings');
@@ -2138,7 +2300,6 @@
       document.getElementById('restore-json-label').classList.toggle('hidden', isBursar);
       document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar);
 
-      // Lock Firebase Configuration strictly to Super-Admin Master Mode
       const settingsFbBtn = document.getElementById('settings-firebase-btn');
       if (settingsFbBtn) settingsFbBtn.classList.toggle('hidden', !window.isMasterMode);
 
@@ -2191,7 +2352,6 @@
       document.getElementById('dash-paid-badge').textContent = `${paidStudentsCount} Paid`;
       document.getElementById('dash-owing-badge').textContent = `${owingStudentsCount} Owing`;
 
-      // Recent Fee Transactions
       const recentTbody = document.getElementById('dashboard-recent-payments');
       const recentPayments = [...window.appState.payments].slice(-6).reverse();
       if (recentPayments.length === 0) {
@@ -2219,7 +2379,6 @@
         `).join('');
       }
 
-      // Enrollment Breakdown by Grade
       const breakdownEl = document.getElementById('dashboard-class-breakdown');
       const classesList = window.appState.classes;
       const activeClasses = classesList.map(g => {
@@ -2268,7 +2427,6 @@
       const waPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : cleanPhone;
       const itemLines = [
         `• Tuition: ${cur()} ${formatMoney(b.tuition)}`,
-        b.canteen > 0 ? `• Canteen/Feeding: ${cur()} ${formatMoney(b.canteen)}` : '',
         b.books > 0 ? `• Books & Stationery: ${cur()} ${formatMoney(b.books)}` : '',
         b.uniform > 0 ? `• Uniforms: ${cur()} ${formatMoney(b.uniform)}` : '',
         b.toiletries > 0 ? `• Toiletries & PTA: ${cur()} ${formatMoney(b.toiletries)}` : '',
@@ -2282,7 +2440,6 @@
       if (s.feeBreakdown) return s.feeBreakdown;
       return {
         tuition: Number(s.feeDue) || 0,
-        canteen: 0,
         books: 0,
         uniform: 0,
         toiletries: 0,
@@ -2320,12 +2477,13 @@
       emptyState.classList.add('hidden');
       tbody.innerHTML = filtered.map(s => {
         const status = getFeeStatus(s);
+        const w = getStudentCanteenWallet(s);
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${s.id}</td>
-            <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
-              <span>${currency} ${formatMoney(s.feeDue)}</span>
-              ${s.feeBreakdown && (s.feeBreakdown.canteen || s.feeBreakdown.books || s.feeBreakdown.uniform || s.feeBreakdown.toiletries || s.feeBreakdown.other) ? `<span class="block text-[10px] text-amber-700 font-semibold">Incl. Canteen/Books/Extras</span>` : ''}
+            <td class="py-3.5 px-4">
+              <p class="font-bold text-slate-900 text-xs">${s.name}</p>
+              <p class="text-[11px] text-slate-500">${s.gender} • Canteen: <span class="font-semibold text-amber-700">${w.plan}</span></p>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 font-semibold text-xs">${s.className}</span>
@@ -2334,7 +2492,10 @@
               <p class="font-medium text-slate-800 text-xs">${s.guardian}</p>
               <p class="text-[11px] text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${s.phone}</p>
             </td>
-            <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">${currency} ${formatMoney(s.feeDue)}</td>
+            <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
+              <span>${currency} ${formatMoney(s.feeDue)}</span>
+              ${s.feeBreakdown && (s.feeBreakdown.books || s.feeBreakdown.uniform || s.feeBreakdown.toiletries || s.feeBreakdown.other) ? `<span class="block text-[10px] text-amber-700 font-semibold">Incl. Books/Uniform/Extras</span>` : ''}
+            </td>
             <td class="py-3.5 px-4 text-right font-semibold text-emerald-700 whitespace-nowrap">${currency} ${formatMoney(s.feePaid)}</td>
             <td class="py-3.5 px-4 text-right font-bold ${status.balance > 0 ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">
               ${currency} ${formatMoney(status.balance)}
@@ -2387,11 +2548,13 @@
         document.getElementById('stu-phone').value = s.phone;
         document.getElementById('stu-admission').value = s.admissionDate;
         document.getElementById('stu-fee-tuition').value = b.tuition;
-        document.getElementById('stu-fee-canteen').value = b.canteen;
         document.getElementById('stu-fee-books').value = b.books;
         document.getElementById('stu-fee-uniform').value = b.uniform;
         document.getElementById('stu-fee-toiletries').value = b.toiletries;
         document.getElementById('stu-fee-other').value = b.other;
+        document.getElementById('stu-canteen-plan').value = s.canteenPlan || 'Daily';
+        document.getElementById('stu-canteen-daily-rate').value = s.canteenDailyRate ?? 15;
+        document.getElementById('stu-canteen-credit').value = s.canteenPaid ?? 0;
         document.getElementById('stu-fee-due').value = s.feeDue;
         document.getElementById('stu-fee-paid').value = s.feePaid;
       } else {
@@ -2400,11 +2563,13 @@
         document.getElementById('stu-id').value = generateNextStudentId();
         document.getElementById('stu-admission').value = new Date().toISOString().split('T')[0];
         document.getElementById('stu-class').value = 'Basic 1';
-        document.getElementById('stu-fee-canteen').value = 0;
         document.getElementById('stu-fee-books').value = 0;
         document.getElementById('stu-fee-uniform').value = 0;
         document.getElementById('stu-fee-toiletries').value = 0;
         document.getElementById('stu-fee-other').value = 0;
+        document.getElementById('stu-canteen-plan').value = 'Daily';
+        document.getElementById('stu-canteen-daily-rate').value = 15;
+        document.getElementById('stu-canteen-credit').value = 0;
         autoFillClassFee();
         document.getElementById('stu-fee-paid').value = 0;
       }
@@ -2423,12 +2588,11 @@
 
     function recalcStudentBillFromItems() {
       const tuition = parseFloat(document.getElementById('stu-fee-tuition').value) || 0;
-      const canteen = parseFloat(document.getElementById('stu-fee-canteen').value) || 0;
       const books = parseFloat(document.getElementById('stu-fee-books').value) || 0;
       const uniform = parseFloat(document.getElementById('stu-fee-uniform').value) || 0;
       const toiletries = parseFloat(document.getElementById('stu-fee-toiletries').value) || 0;
       const other = parseFloat(document.getElementById('stu-fee-other').value) || 0;
-      const total = tuition + canteen + books + uniform + toiletries + other;
+      const total = tuition + books + uniform + toiletries + other;
       document.getElementById('stu-fee-due').value = total.toFixed(2);
       updateStudentModalBalance();
     }
@@ -2447,13 +2611,14 @@
       const editId = document.getElementById('stu-edit-id').value;
       const feeBreakdown = {
         tuition: parseFloat(document.getElementById('stu-fee-tuition').value) || 0,
-        canteen: parseFloat(document.getElementById('stu-fee-canteen').value) || 0,
         books: parseFloat(document.getElementById('stu-fee-books').value) || 0,
         uniform: parseFloat(document.getElementById('stu-fee-uniform').value) || 0,
         toiletries: parseFloat(document.getElementById('stu-fee-toiletries').value) || 0,
         other: parseFloat(document.getElementById('stu-fee-other').value) || 0
       };
-      const totalDue = feeBreakdown.tuition + feeBreakdown.canteen + feeBreakdown.books + feeBreakdown.uniform + feeBreakdown.toiletries + feeBreakdown.other;
+      const totalDue = feeBreakdown.tuition + feeBreakdown.books + feeBreakdown.uniform + feeBreakdown.toiletries + feeBreakdown.other;
+      const existingStu = editId ? window.appState.students.find(s => s.id === editId) : null;
+
       const studentObj = {
         id: document.getElementById('stu-id').value,
         name: document.getElementById('stu-name').value.trim(),
@@ -2463,6 +2628,10 @@
         guardian: document.getElementById('stu-guardian').value.trim(),
         phone: document.getElementById('stu-phone').value.trim(),
         admissionDate: document.getElementById('stu-admission').value,
+        canteenPlan: document.getElementById('stu-canteen-plan').value,
+        canteenDailyRate: parseFloat(document.getElementById('stu-canteen-daily-rate').value) || 0,
+        canteenPaid: parseFloat(document.getElementById('stu-canteen-credit').value) || 0,
+        canteenDaysBilled: existingStu ? (existingStu.canteenDaysBilled || []) : [],
         feeBreakdown,
         feeDue: totalDue,
         feePaid: parseFloat(document.getElementById('stu-fee-paid').value) || 0
@@ -2482,6 +2651,7 @@
             studentName: studentObj.name,
             className: studentObj.className,
             amount: studentObj.feePaid,
+            category: 'Tuition Fee',
             method: 'Cash',
             note: 'Initial Admission Fee Payment'
           });
@@ -2633,7 +2803,6 @@
       const cumulativePaid = student ? Number(student.feePaid) : payment.amount;
       const balanceRemaining = Math.max(0, totalBilled - cumulativePaid);
 
-      // Dynamic active school branding on receipt
       document.getElementById('rec-school-name').textContent = p.name.toUpperCase();
       document.getElementById('rec-school-address').textContent = `${p.address} • Tel: ${p.contact}`;
       document.getElementById('rec-school-motto').textContent = `Motto: ${p.motto}`;
@@ -2652,7 +2821,6 @@
         const b = getStudentFeeBreakdown(student);
         const rows = [
           ['Tuition Fee', b.tuition],
-          ['Canteen / Feeding', b.canteen],
           ['Books & Stationery', b.books],
           ['School Uniforms', b.uniform],
           ['Toiletries & PTA', b.toiletries],
@@ -2668,6 +2836,256 @@
       document.getElementById('rec-balance').textContent = `${currency} ${formatMoney(balanceRemaining)}`;
 
       openModal('receipt-modal');
+    }
+
+    // =========================================================================
+    // CANTEEN & FEEDING WALLET (DAILY / WEEKLY / MONTHLY + HOLIDAY SKIP + FRIDAY REMINDERS)
+    // =========================================================================
+    function getCanteenHolidays() {
+      if (!Array.isArray(window.appState.canteenHolidays)) {
+        window.appState.canteenHolidays = [];
+      }
+      return window.appState.canteenHolidays;
+    }
+
+    function getStudentCanteenWallet(s) {
+      const plan = s.canteenPlan || 'Daily';
+      const rate = Number(s.canteenDailyRate ?? 15);
+      const daysBilled = Array.isArray(s.canteenDaysBilled) ? s.canteenDaysBilled : [];
+      const paid = Number(s.canteenPaid || 0);
+      const consumed = plan === 'Exempt' ? 0 : daysBilled.length * rate;
+      const balance = paid - consumed;
+      return { plan, rate, daysCount: daysBilled.length, paid, consumed, balance };
+    }
+
+    function toggleCanteenHoliday() {
+      const dateInput = document.getElementById('canteen-active-date');
+      const targetDate = dateInput.value || new Date().toISOString().split('T')[0];
+      const holidays = getCanteenHolidays();
+      const idx = holidays.indexOf(targetDate);
+      if (idx === -1) {
+        holidays.push(targetDate);
+        window.appState.students.forEach(s => {
+          if (Array.isArray(s.canteenDaysBilled)) {
+            s.canteenDaysBilled = s.canteenDaysBilled.filter(d => d !== targetDate);
+          }
+        });
+        showToast(`${targetDate} marked as Holiday / No-Feeding Day (charges skipped).`);
+      } else {
+        holidays.splice(idx, 1);
+        showToast(`${targetDate} restored as a normal school feeding day.`);
+      }
+      persistSchoolState();
+    }
+
+    function toggleSingleStudentMeal(studentId) {
+      const targetDate = document.getElementById('canteen-active-date').value || new Date().toISOString().split('T')[0];
+      if (getCanteenHolidays().includes(targetDate)) {
+        showToast('Cannot bill meals on a Public Holiday / No-Feeding Day.', 'error');
+        return;
+      }
+      const s = window.appState.students.find(item => item.id === studentId);
+      if (!s) return;
+      if ((s.canteenPlan || 'Daily') === 'Exempt') {
+        showToast(`${s.name} is Exempt (brings own food).`, 'error');
+        return;
+      }
+      if (!Array.isArray(s.canteenDaysBilled)) s.canteenDaysBilled = [];
+      const idx = s.canteenDaysBilled.indexOf(targetDate);
+      if (idx === -1) {
+        s.canteenDaysBilled.push(targetDate);
+        showToast(`Logged meal for ${s.name} (${targetDate})`);
+      } else {
+        s.canteenDaysBilled.splice(idx, 1);
+        showToast(`Removed meal charge for ${s.name} (${targetDate})`);
+      }
+      persistSchoolState();
+    }
+
+    function chargeAllPresentForDate() {
+      const targetDate = document.getElementById('canteen-active-date').value || new Date().toISOString().split('T')[0];
+      if (getCanteenHolidays().includes(targetDate)) {
+        showToast('This date is marked as a Holiday — no meals billed.', 'error');
+        return;
+      }
+      let billedCount = 0;
+      window.appState.students.forEach(s => {
+        if ((s.canteenPlan || 'Daily') !== 'Exempt') {
+          if (!Array.isArray(s.canteenDaysBilled)) s.canteenDaysBilled = [];
+          if (!s.canteenDaysBilled.includes(targetDate)) {
+            s.canteenDaysBilled.push(targetDate);
+            billedCount++;
+          }
+        }
+      });
+      persistSchoolState();
+      showToast(`Billed today's canteen meal for ${billedCount} active pupil(s).`);
+    }
+
+    function sendFridayCanteenReminder(studentId) {
+      const s = window.appState.students.find(item => item.id === studentId);
+      if (!s) return;
+      const p = window.appState.profile;
+      const w = getStudentCanteenWallet(s);
+      const owingAmt = Math.abs(Math.min(0, w.balance));
+      const cleanPhone = s.phone.replace(/[^0-9]/g, '');
+      const waPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : cleanPhone;
+      const text = `Dear ${s.guardian},\n\nHappy Friday from *${p.name}*! 🍽️\n\nWeekly Canteen & Feeding Update for *${s.name}* (${s.className}):\n• Feeding Plan: *${w.plan}* (${cur()} ${formatMoney(w.rate)}/day)\n• School Feeding Days Billed: *${w.daysCount} day(s)* (Holidays excluded)\n• Canteen Arrears Due: *${cur()} ${formatMoney(owingAmt)}*\n\nKindly top up your child's canteen wallet before Monday morning via Mobile Money or at the Bursar/Matron desk.\n\nThank you!\n_${p.name} Canteen & Accounts_`;
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function openCanteenTopupModal(preselectedId = null) {
+      if (window.appState.students.length === 0) {
+        showToast('Enroll a student first.', 'error');
+        return;
+      }
+      const select = document.getElementById('ct-student-id');
+      select.innerHTML = window.appState.students.map(s => `<option value="${s.id}">${s.name} (${s.className})</option>`).join('');
+      if (preselectedId) select.value = preselectedId;
+      onCanteenStudentChange();
+      openModal('canteen-topup-modal');
+    }
+
+    function onCanteenStudentChange() {
+      const id = document.getElementById('ct-student-id').value;
+      const s = window.appState.students.find(item => item.id === id);
+      if (!s) return;
+      const w = getStudentCanteenWallet(s);
+      const statusEl = document.getElementById('ct-current-status');
+      if (w.balance < 0) {
+        statusEl.textContent = `Owing ${cur()} ${formatMoney(Math.abs(w.balance))}`;
+        statusEl.className = 'font-bold text-sm text-rose-600 mt-0.5';
+        document.getElementById('ct-amount').value = Math.abs(w.balance).toFixed(2);
+      } else {
+        statusEl.textContent = `Credit: ${cur()} ${formatMoney(w.balance)}`;
+        statusEl.className = 'font-bold text-sm text-emerald-700 mt-0.5';
+        document.getElementById('ct-amount').value = (w.rate * 5).toFixed(2);
+      }
+      document.getElementById('ct-plan-info').textContent = `${w.plan} • ${cur()} ${formatMoney(w.rate)}/day`;
+    }
+
+    function quickFillCanteenDays(days) {
+      const id = document.getElementById('ct-student-id').value;
+      const s = window.appState.students.find(item => item.id === id);
+      if (!s) return;
+      const rate = Number(s.canteenDailyRate ?? 15);
+      document.getElementById('ct-amount').value = (rate * days).toFixed(2);
+    }
+
+    function submitCanteenTopup(e) {
+      e.preventDefault();
+      const id = document.getElementById('ct-student-id').value;
+      const amount = parseFloat(document.getElementById('ct-amount').value) || 0;
+      const method = document.getElementById('ct-method').value;
+      const s = window.appState.students.find(item => item.id === id);
+      if (!s || amount <= 0) return;
+
+      s.canteenPaid = (Number(s.canteenPaid) || 0) + amount;
+      window.appState.payments.push({
+        receiptNo: generateNextReceiptNo(),
+        date: new Date().toISOString().split('T')[0],
+        studentId: s.id,
+        studentName: s.name,
+        className: s.className,
+        amount,
+        category: 'Canteen / Feeding',
+        method,
+        note: `Canteen Wallet Top-Up (${s.canteenPlan || 'Daily'} Plan)`
+      });
+
+      closeModal('canteen-topup-modal');
+      persistSchoolState();
+      showToast(`Added ${cur()} ${formatMoney(amount)} to ${s.name}'s canteen wallet!`);
+    }
+
+    function renderCanteenTab() {
+      const dateInput = document.getElementById('canteen-active-date');
+      if (!dateInput) return;
+      if (!dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
+      const targetDate = dateInput.value;
+      const isHoliday = getCanteenHolidays().includes(targetDate);
+
+      document.getElementById('canteen-holiday-banner').classList.toggle('hidden', !isHoliday);
+      document.getElementById('canteen-charge-day-btn').disabled = isHoliday;
+      document.getElementById('canteen-charge-day-btn').classList.toggle('opacity-50', isHoliday);
+
+      let subscribers = 0;
+      let totalCredit = 0;
+      let totalArrears = 0;
+      let owingCount = 0;
+
+      window.appState.students.forEach(s => {
+        const w = getStudentCanteenWallet(s);
+        if (w.plan !== 'Exempt') subscribers++;
+        if (w.balance > 0) totalCredit += w.balance;
+        if (w.balance < 0) {
+          totalArrears += Math.abs(w.balance);
+          owingCount++;
+        }
+      });
+
+      document.getElementById('canteen-kpi-subscribers').textContent = `${subscribers} Pupil${subscribers === 1 ? '' : 's'}`;
+      document.getElementById('canteen-kpi-credit').textContent = `${cur()} ${formatMoney(totalCredit)}`;
+      document.getElementById('canteen-kpi-arrears').textContent = `${cur()} ${formatMoney(totalArrears)}`;
+      document.getElementById('canteen-kpi-owing-count').textContent = `${owingCount} pupil(s) ready for Friday WhatsApp reminder`;
+
+      const filter = document.getElementById('canteen-filter').value;
+      const filtered = window.appState.students.filter(s => {
+        const w = getStudentCanteenWallet(s);
+        if (filter === 'ALL') return true;
+        if (filter === 'OWING') return w.balance < 0;
+        return w.plan === filter;
+      });
+
+      const tbody = document.getElementById('canteen-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">No pupils match this canteen filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const w = getStudentCanteenWallet(s);
+        const billedToday = Array.isArray(s.canteenDaysBilled) && s.canteenDaysBilled.includes(targetDate);
+        const balBadge = w.balance < 0
+          ? `<span class="font-extrabold text-rose-600">-${cur()} ${formatMoney(Math.abs(w.balance))} (Owing)</span>`
+          : w.balance > 0
+            ? `<span class="font-extrabold text-emerald-700">+${cur()} ${formatMoney(w.balance)} Credit</span>`
+            : `<span class="font-semibold text-slate-500">${cur()} 0.00</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4">
+              <p class="font-bold text-xs text-slate-900">${s.name}</p>
+              <p class="text-[11px] text-slate-500">${s.id} • ${s.className}</p>
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${w.plan === 'Exempt' ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${w.plan}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-semibold text-xs text-slate-700">${w.plan === 'Exempt' ? '-' : `${cur()} ${formatMoney(w.rate)}`}</td>
+            <td class="py-3 px-4 text-center">
+              <span class="font-mono text-xs font-bold text-slate-800">${w.daysCount} day(s)</span>
+            </td>
+            <td class="py-3 px-4 text-right text-xs whitespace-nowrap">${balBadge}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                ${w.plan === 'Exempt' ? '' : `
+                  <button onclick="toggleSingleStudentMeal('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${billedToday ? 'bg-slate-900 text-amber-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                    <i class="fa-solid ${billedToday ? 'fa-check' : 'fa-utensils'} mr-1"></i>${billedToday ? 'Fed Today' : 'Bill Meal'}
+                  </button>
+                `}
+                <button onclick="openCanteenTopupModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition cursor-pointer">
+                  + Top Up
+                </button>
+                ${w.balance < 0 ? `
+                  <button onclick="sendFridayCanteenReminder('${s.id}')" title="Send Friday Canteen Arrears Reminder" class="px-2.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold transition cursor-pointer">
+                    <i class="fa-brands fa-whatsapp mr-1"></i>Friday Remind
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // =========================================================================
@@ -2801,7 +3219,6 @@
     }
 
     function requestProtectedConfirmation(title, desc, onConfirmCallback) {
-      // Master Super-Admin bypasses individual school deletion PIN; isolated School Admin confirms with School Admin PIN
       const pinRequired = window.isMasterMode ? '' : (window.appState.profile.pin || '').trim();
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-desc').textContent = desc;
@@ -2839,6 +3256,7 @@
         const studentRows = window.appState.students.map(s => {
           const st = getFeeStatus(s);
           const b = getStudentFeeBreakdown(s);
+          const w = getStudentCanteenWallet(s);
           return {
             'Student ID': s.id,
             'Full Name': s.name,
@@ -2849,15 +3267,18 @@
             'Guardian Phone': s.phone,
             'Admission Date': s.admissionDate,
             [`Tuition (${currency})`]: b.tuition,
-            [`Canteen/Feeding (${currency})`]: b.canteen,
             [`Books/Stationery (${currency})`]: b.books,
             [`Uniforms (${currency})`]: b.uniform,
             [`Toiletries/PTA (${currency})`]: b.toiletries,
             [`Bus/Other (${currency})`]: b.other,
-            [`Total Billed (${currency})`]: Number(s.feeDue),
-            [`Amount Paid (${currency})`]: Number(s.feePaid),
-            [`Balance Remaining (${currency})`]: st.balance,
-            'Fee Status': st.label
+            [`Total Termly Billed (${currency})`]: Number(s.feeDue),
+            [`Termly Paid (${currency})`]: Number(s.feePaid),
+            [`Termly Balance (${currency})`]: st.balance,
+            'Termly Status': st.label,
+            'Canteen Plan': w.plan,
+            [`Canteen Daily Rate (${currency})`]: w.rate,
+            'Canteen Days Billed': w.daysCount,
+            [`Canteen Wallet Balance (${currency})`]: w.balance
           };
         });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(studentRows), 'Student Registry');
@@ -2868,6 +3289,7 @@
           'Student ID': pay.studentId,
           'Student Name': pay.studentName,
           'Class / Grade': pay.className,
+          'Category': pay.category || 'Tuition Fee',
           [`Amount Paid (${currency})`]: Number(pay.amount),
           'Payment Method': pay.method,
           'Reference / Note': pay.note
@@ -2893,10 +3315,11 @@
 
     function exportStudentsCSV() {
       const currency = cur();
-      const headers = ['Student ID', 'Full Name', 'Gender', 'DOB', 'Class', 'Guardian', 'Phone', 'Admission Date', `Fee Due (${currency})`, `Paid (${currency})`, `Balance (${currency})`, 'Status'];
+      const headers = ['Student ID', 'Full Name', 'Gender', 'DOB', 'Class', 'Guardian', 'Phone', 'Admission Date', `Fee Due (${currency})`, `Paid (${currency})`, `Balance (${currency})`, 'Status', 'Canteen Plan', `Canteen Balance (${currency})`];
       const rows = window.appState.students.map(s => {
         const st = getFeeStatus(s);
-        return [s.id, `"${s.name}"`, s.gender, s.dob, `"${s.className}"`, `"${s.guardian}"`, `"${s.phone}"`, s.admissionDate, s.feeDue, s.feePaid, st.balance, st.label].join(',');
+        const w = getStudentCanteenWallet(s);
+        return [s.id, `"${s.name}"`, s.gender, s.dob, `"${s.className}"`, `"${s.guardian}"`, `"${s.phone}"`, s.admissionDate, s.feeDue, s.feePaid, st.balance, st.label, w.plan, w.balance].join(',');
       });
       const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
       const link = document.createElement('a');
@@ -2930,6 +3353,7 @@
             window.appState.students = parsed.students;
             window.appState.payments = parsed.payments;
             if (Array.isArray(parsed.classes)) window.appState.classes = parsed.classes;
+            if (Array.isArray(parsed.canteenHolidays)) window.appState.canteenHolidays = parsed.canteenHolidays;
             persistSchoolState();
             showToast('School records restored from JSON!');
           } else {
@@ -2951,6 +3375,7 @@
             const seeded = buildSeedDataForSchool(window.appState.profile, true);
             window.appState.students = seeded.students;
             window.appState.payments = seeded.payments;
+            window.appState.canteenHolidays = [];
             persistSchoolState();
             showToast('Sample student records loaded!');
           }
@@ -2962,6 +3387,7 @@
           () => {
             window.appState.students = [];
             window.appState.payments = [];
+            window.appState.canteenHolidays = [];
             persistSchoolState();
             showToast('All student and fee records cleared.');
           }
@@ -2978,6 +3404,7 @@
       renderDashboard();
       renderStudentsTable();
       renderFeeLedger();
+      renderCanteenTab();
       renderClassesDirectory();
     }
 
