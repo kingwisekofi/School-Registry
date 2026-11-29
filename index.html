@@ -1246,7 +1246,7 @@
   <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+    import { getDatabase, ref, set, get, remove, onValue, off } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBaX5mOJRKL84NJRx_LoTOrib5TUNDmRLQ",
@@ -1287,6 +1287,10 @@
           fbDb = getDatabase(fbApp);
           this.isConnected = true;
           this.setStatus(true, 'Cloud Synced: Live');
+
+          // Sync Master Portfolio Index & Master PIN across devices
+          this.subscribeToMasterMeta();
+
           if (window.currentSchoolId) {
             this.subscribeToSchool(window.currentSchoolId);
           }
@@ -1294,6 +1298,48 @@
           console.error('Firebase connection failed:', err);
           this.isConnected = false;
           this.setStatus(false, 'Cloud Error (Offline Fallback)');
+        }
+      },
+      subscribeToMasterMeta() {
+        if (!this.isConnected || !fbDb) return;
+        onValue(ref(fbDb, 'master_meta'), (snapshot) => {
+          const meta = snapshot.val();
+          if (meta) {
+            if (Array.isArray(meta.tenants) && meta.tenants.length > 0) {
+              localStorage.setItem('wfis_saas_tenants_index', JSON.stringify(meta.tenants));
+            }
+            if (meta.masterPin) {
+              localStorage.setItem('wfis_saas_master_pin', meta.masterPin);
+            }
+            if (typeof window.syncSchoolBrandingUI === 'function') {
+              window.syncSchoolBrandingUI();
+            }
+            const switcherModal = document.getElementById('school-switcher-modal');
+            if (switcherModal && !switcherModal.classList.contains('hidden') && typeof window.renderEnrolledSchoolsList === 'function') {
+              window.renderEnrolledSchoolsList();
+            }
+          } else if (window.isMasterMode) {
+            this.pushMasterMeta();
+          }
+        });
+      },
+      pushMasterMeta() {
+        if (!this.isConnected || !fbDb) return;
+        const payload = {
+          tenants: typeof window.getTenantsIndex === 'function' ? window.getTenantsIndex() : [],
+          masterPin: localStorage.getItem('wfis_saas_master_pin') || '9999'
+        };
+        set(ref(fbDb, 'master_meta'), payload).catch(err => {
+          console.error('Firebase master_meta write error:', err);
+        });
+      },
+      async fetchSchoolOnce(schoolId) {
+        if (!this.isConnected || !fbDb) return null;
+        try {
+          const snap = await get(ref(fbDb, `schools/${schoolId}`));
+          return snap.exists() ? snap.val() : null;
+        } catch (e) {
+          return null;
         }
       },
       subscribeToSchool(schoolId) {
@@ -1313,6 +1359,15 @@
               payments: remoteData.payments || []
             };
             localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(window.appState));
+
+            // Re-evaluate lock screen if still on gate (e.g., first login on a new phone or status toggled)
+            const gateOverlay = document.getElementById('security-gate-overlay');
+            if (gateOverlay && !gateOverlay.classList.contains('hidden') && typeof window.configureSecurityGateUI === 'function') {
+              window.configureSecurityGateUI();
+            } else if (!window.isMasterMode && window.appState.profile.status === 'Suspended' && typeof window.configureSecurityGateUI === 'function') {
+              window.configureSecurityGateUI();
+            }
+
             if (typeof window.refreshAllViews === 'function') {
               window.refreshAllViews();
             }
@@ -1326,6 +1381,12 @@
         if (!this.isConnected || !fbDb || isRemoteUpdate) return;
         set(ref(fbDb, `schools/${schoolId}`), stateObj).catch(err => {
           console.error('Firebase sync write error:', err);
+        });
+      },
+      deleteSchoolCloud(schoolId) {
+        if (!this.isConnected || !fbDb) return;
+        remove(ref(fbDb, `schools/${schoolId}`)).catch(err => {
+          console.error('Firebase delete error:', err);
         });
       },
       setStatus(online, label) {
@@ -1553,6 +1614,9 @@
 
     function saveTenantsIndex(list) {
       localStorage.setItem(TENANTS_INDEX_KEY, JSON.stringify(list));
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushMasterMeta();
+      }
     }
 
     function loadTenantState(schoolId) {
@@ -1720,7 +1784,10 @@
       const newPin = document.getElementById('master-pin-setting-input').value.trim();
       if (!newPin) return;
       localStorage.setItem(MASTER_PIN_KEY, newPin);
-      showToast('Master Super-Admin PIN updated!');
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushMasterMeta();
+      }
+      showToast('Master Super-Admin PIN synced to cloud!');
     }
 
     function renderEnrolledSchoolsList() {
@@ -1811,6 +1878,9 @@
       const list = getTenantsIndex().filter(t => t.id !== schoolId);
       saveTenantsIndex(list);
       localStorage.removeItem(`wfis_tenant_${schoolId}`);
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.deleteSchoolCloud(schoolId);
+      }
       if (window.currentSchoolId === schoolId) {
         switchMasterActiveSchool(DEFAULT_SCHOOL_ID);
       } else {
@@ -1869,6 +1939,9 @@
       list.push({ id: slug, name, prefix, address, contact, status });
       saveTenantsIndex(list);
       localStorage.setItem(`wfis_tenant_${slug}`, JSON.stringify(newState));
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushSchoolState(slug, newState);
+      }
 
       e.target.reset();
       document.getElementById('new-sch-currency').value = 'GHS';
