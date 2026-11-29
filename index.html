@@ -965,7 +965,7 @@
             <input type="text" id="stu-guardian" required placeholder="e.g. Mr. Kofi Mensah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone (WhatsApp) *</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone *</label>
             <input type="tel" id="stu-phone" required placeholder="e.g. 024 412 8890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
           </div>
           <div>
@@ -974,19 +974,52 @@
           </div>
         </div>
 
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Termly Fee Due *</label>
-            <input type="number" step="0.01" min="0" id="stu-fee-due" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-700"><i class="fa-solid fa-list-check mr-1.5 text-amber-600"></i>Itemized Termly Billing Breakdown</label>
+            <span class="text-[11px] text-slate-500">Auto-calculates Total Termly Bill</span>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid *</label>
-            <input type="number" step="0.01" min="0" id="stu-fee-paid" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tuition Fee *</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-tuition" required oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Canteen / Feeding</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-canteen" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Books & Stationery</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-books" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">School Uniforms</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-uniform" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Toiletries & PTA</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-toiletries" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bus / Other Levies</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-other" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Balance Remaining</label>
-            <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900">
-              GHS 0.00
+
+          <div class="pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Termly Bill *</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-due" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-100 text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid *</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-paid" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Balance Remaining</label>
+              <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900">
+                GHS 0.00
+              </div>
             </div>
           </div>
         </div>
@@ -1041,7 +1074,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paying Now *</label>
-            <input type="number" step="0.01" min="1" id="pay-amount" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700 focus:outline-none focus:border-emerald-600" />
+            <input type="number" step="0.01" min="0.01" id="pay-amount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700 focus:outline-none focus:border-emerald-600" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Date *</label>
@@ -1050,6 +1083,17 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Category *</label>
+            <select id="pay-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
+              <option value="Tuition Fee">Tuition Fee</option>
+              <option value="Canteen / Feeding">Canteen / Feeding</option>
+              <option value="Books & Stationery">Books & Stationery</option>
+              <option value="School Uniforms">School Uniforms</option>
+              <option value="Toiletries & PTA">Toiletries & PTA</option>
+              <option value="Bus / General Account">Bus / General Account</option>
+            </select>
+          </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Method *</label>
             <select id="pay-method" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-600">
@@ -1060,10 +1104,11 @@
               <option value="Bank Transfer">Bank Transfer / Cheque</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction Ref / Note</label>
-            <input type="text" id="pay-note" placeholder="e.g. MoMo ID or Part Payment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
-          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction Ref / Note</label>
+          <input type="text" id="pay-note" placeholder="e.g. MoMo ID or Term 1 Canteen & Books" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-600" />
         </div>
 
         <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
@@ -1133,7 +1178,7 @@
               <span id="rec-student-id-class" class="font-bold text-slate-900 text-sm">-</span>
             </div>
             <div>
-              <span class="text-slate-500 block">Payment Method:</span>
+              <span class="text-slate-500 block">Payment Category & Method:</span>
               <span id="rec-method" class="font-semibold text-slate-800">-</span>
             </div>
             <div class="text-right">
@@ -1141,6 +1186,8 @@
               <span id="rec-note" class="font-semibold text-slate-800">-</span>
             </div>
           </div>
+
+          <div id="rec-items-breakdown" class="bg-slate-50 border border-slate-200/80 rounded-lg p-3 my-3 text-xs space-y-1"></div>
 
           <div class="border-t border-b border-slate-200 py-4 my-4 space-y-2 text-sm">
             <div class="flex justify-between text-slate-600">
@@ -2216,10 +2263,31 @@
       if (!s) return;
       const p = window.appState.profile;
       const status = getFeeStatus(s);
+      const b = getStudentFeeBreakdown(s);
       const cleanPhone = s.phone.replace(/[^0-9]/g, '');
       const waPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : cleanPhone;
-      const text = `Dear ${s.guardian},\n\nGreetings from *${p.name}* (${p.academicYear}, ${p.term}).\n\nThis is a friendly fee statement reminder for *${s.name}* (${s.id} - ${s.className}):\n• Termly Fee: ${cur()} ${formatMoney(s.feeDue)}\n• Paid to Date: ${cur()} ${formatMoney(s.feePaid)}\n• *Outstanding Balance: ${cur()} ${formatMoney(status.balance)}*\n\nThank you for your continued partnership.\n_${p.name} Bursar Office_`;
+      const itemLines = [
+        `• Tuition: ${cur()} ${formatMoney(b.tuition)}`,
+        b.canteen > 0 ? `• Canteen/Feeding: ${cur()} ${formatMoney(b.canteen)}` : '',
+        b.books > 0 ? `• Books & Stationery: ${cur()} ${formatMoney(b.books)}` : '',
+        b.uniform > 0 ? `• Uniforms: ${cur()} ${formatMoney(b.uniform)}` : '',
+        b.toiletries > 0 ? `• Toiletries & PTA: ${cur()} ${formatMoney(b.toiletries)}` : '',
+        b.other > 0 ? `• Bus/Other: ${cur()} ${formatMoney(b.other)}` : ''
+      ].filter(Boolean).join('\n');
+      const text = `Dear ${s.guardian},\n\nGreetings from *${p.name}* (${p.academicYear}, ${p.term}).\n\nItemized fee statement for *${s.name}* (${s.id} - ${s.className}):\n${itemLines}\n\n*Total Termly Bill:* ${cur()} ${formatMoney(s.feeDue)}\n*Paid to Date:* ${cur()} ${formatMoney(s.feePaid)}\n*Outstanding Balance: ${cur()} ${formatMoney(status.balance)}*\n\nThank you for your continued partnership.\n_${p.name} Bursar Office_`;
       window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function getStudentFeeBreakdown(s) {
+      if (s.feeBreakdown) return s.feeBreakdown;
+      return {
+        tuition: Number(s.feeDue) || 0,
+        canteen: 0,
+        books: 0,
+        uniform: 0,
+        toiletries: 0,
+        other: 0
+      };
     }
 
     function renderStudentsTable() {
@@ -2255,9 +2323,9 @@
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${s.id}</td>
-            <td class="py-3.5 px-4">
-              <p class="font-bold text-slate-900 text-sm">${s.name}</p>
-              <p class="text-[11px] text-slate-500">${s.gender} • DOB: ${s.dob}</p>
+            <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
+              <span>${currency} ${formatMoney(s.feeDue)}</span>
+              ${s.feeBreakdown && (s.feeBreakdown.canteen || s.feeBreakdown.books || s.feeBreakdown.uniform || s.feeBreakdown.toiletries || s.feeBreakdown.other) ? `<span class="block text-[10px] text-amber-700 font-semibold">Incl. Canteen/Books/Extras</span>` : ''}
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 font-semibold text-xs">${s.className}</span>
@@ -2307,6 +2375,7 @@
       if (studentId) {
         const s = window.appState.students.find(item => item.id === studentId);
         if (!s) return;
+        const b = getStudentFeeBreakdown(s);
         document.getElementById('student-modal-title').textContent = 'Edit Student Record';
         document.getElementById('stu-edit-id').value = s.id;
         document.getElementById('stu-id').value = s.id;
@@ -2317,6 +2386,12 @@
         document.getElementById('stu-guardian').value = s.guardian;
         document.getElementById('stu-phone').value = s.phone;
         document.getElementById('stu-admission').value = s.admissionDate;
+        document.getElementById('stu-fee-tuition').value = b.tuition;
+        document.getElementById('stu-fee-canteen').value = b.canteen;
+        document.getElementById('stu-fee-books').value = b.books;
+        document.getElementById('stu-fee-uniform').value = b.uniform;
+        document.getElementById('stu-fee-toiletries').value = b.toiletries;
+        document.getElementById('stu-fee-other').value = b.other;
         document.getElementById('stu-fee-due').value = s.feeDue;
         document.getElementById('stu-fee-paid').value = s.feePaid;
       } else {
@@ -2325,6 +2400,11 @@
         document.getElementById('stu-id').value = generateNextStudentId();
         document.getElementById('stu-admission').value = new Date().toISOString().split('T')[0];
         document.getElementById('stu-class').value = 'Basic 1';
+        document.getElementById('stu-fee-canteen').value = 0;
+        document.getElementById('stu-fee-books').value = 0;
+        document.getElementById('stu-fee-uniform').value = 0;
+        document.getElementById('stu-fee-toiletries').value = 0;
+        document.getElementById('stu-fee-other').value = 0;
         autoFillClassFee();
         document.getElementById('stu-fee-paid').value = 0;
       }
@@ -2336,9 +2416,21 @@
       const selectedClass = document.getElementById('stu-class').value;
       const gradeObj = window.appState.classes.find(g => g.name === selectedClass);
       if (gradeObj && !document.getElementById('stu-edit-id').value) {
-        document.getElementById('stu-fee-due').value = gradeObj.defaultFee;
-        updateStudentModalBalance();
+        document.getElementById('stu-fee-tuition').value = gradeObj.defaultFee;
+        recalcStudentBillFromItems();
       }
+    }
+
+    function recalcStudentBillFromItems() {
+      const tuition = parseFloat(document.getElementById('stu-fee-tuition').value) || 0;
+      const canteen = parseFloat(document.getElementById('stu-fee-canteen').value) || 0;
+      const books = parseFloat(document.getElementById('stu-fee-books').value) || 0;
+      const uniform = parseFloat(document.getElementById('stu-fee-uniform').value) || 0;
+      const toiletries = parseFloat(document.getElementById('stu-fee-toiletries').value) || 0;
+      const other = parseFloat(document.getElementById('stu-fee-other').value) || 0;
+      const total = tuition + canteen + books + uniform + toiletries + other;
+      document.getElementById('stu-fee-due').value = total.toFixed(2);
+      updateStudentModalBalance();
     }
 
     function updateStudentModalBalance() {
@@ -2353,6 +2445,15 @@
     function saveStudent(e) {
       e.preventDefault();
       const editId = document.getElementById('stu-edit-id').value;
+      const feeBreakdown = {
+        tuition: parseFloat(document.getElementById('stu-fee-tuition').value) || 0,
+        canteen: parseFloat(document.getElementById('stu-fee-canteen').value) || 0,
+        books: parseFloat(document.getElementById('stu-fee-books').value) || 0,
+        uniform: parseFloat(document.getElementById('stu-fee-uniform').value) || 0,
+        toiletries: parseFloat(document.getElementById('stu-fee-toiletries').value) || 0,
+        other: parseFloat(document.getElementById('stu-fee-other').value) || 0
+      };
+      const totalDue = feeBreakdown.tuition + feeBreakdown.canteen + feeBreakdown.books + feeBreakdown.uniform + feeBreakdown.toiletries + feeBreakdown.other;
       const studentObj = {
         id: document.getElementById('stu-id').value,
         name: document.getElementById('stu-name').value.trim(),
@@ -2362,7 +2463,8 @@
         guardian: document.getElementById('stu-guardian').value.trim(),
         phone: document.getElementById('stu-phone').value.trim(),
         admissionDate: document.getElementById('stu-admission').value,
-        feeDue: parseFloat(document.getElementById('stu-fee-due').value) || 0,
+        feeBreakdown,
+        feeDue: totalDue,
         feePaid: parseFloat(document.getElementById('stu-fee-paid').value) || 0
       };
 
@@ -2443,6 +2545,7 @@
           </td>
           <td class="py-3.5 px-4 whitespace-nowrap">
             <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-xs">${p.method}</span>
+            ${p.category ? `<span class="block text-[10px] font-bold text-amber-700 mt-0.5">${p.category}</span>` : ''}
           </td>
           <td class="py-3.5 px-4 text-xs text-slate-500 max-w-xs truncate">${p.note || '-'}</td>
           <td class="py-3.5 px-4 text-right font-extrabold text-emerald-700 whitespace-nowrap">${currency} ${formatMoney(p.amount)}</td>
@@ -2491,6 +2594,7 @@
       const studentId = document.getElementById('pay-student-id').value;
       const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
       const date = document.getElementById('pay-date').value;
+      const category = document.getElementById('pay-category').value;
       const method = document.getElementById('pay-method').value;
       const note = document.getElementById('pay-note').value.trim();
 
@@ -2507,8 +2611,9 @@
         studentName: student.name,
         className: student.className,
         amount,
+        category,
         method,
-        note: note || 'Tuition Fee Payment'
+        note: note || `${category} Payment`
       });
 
       closeModal('payment-modal');
@@ -2539,72 +2644,82 @@
       document.getElementById('rec-date').textContent = payment.date;
       document.getElementById('rec-student-name').textContent = payment.studentName;
       document.getElementById('rec-student-id-class').textContent = `${payment.studentId} • ${payment.className}`;
-      document.getElementById('rec-method').textContent = payment.method;
-      document.getElementById('rec-note').textContent = payment.note || 'School Tuition Fee';
+      document.getElementById('rec-method').textContent = `${payment.category || 'Tuition Fee'} • ${payment.method}`;
+      document.getElementById('rec-note').textContent = payment.note || 'School Fee Payment';
+
+      const itemsBox = document.getElementById('rec-items-breakdown');
+      if (itemsBox && student) {
+        const b = getStudentFeeBreakdown(student);
+        const rows = [
+          ['Tuition Fee', b.tuition],
+          ['Canteen / Feeding', b.canteen],
+          ['Books & Stationery', b.books],
+          ['School Uniforms', b.uniform],
+          ['Toiletries & PTA', b.toiletries],
+          ['Bus / Other Levies', b.other]
+        ].filter(r => r[1] > 0);
+        itemsBox.innerHTML = `<p class="font-bold text-slate-700 uppercase text-[10px] tracking-wider mb-1">Termly Fee Schedule Breakdown</p>` +
+          rows.map(r => `<div class="flex justify-between text-slate-600"><span>${r[0]}</span><span class="font-semibold">${currency} ${formatMoney(r[1])}</span></div>`).join('');
+      }
 
       document.getElementById('rec-total-billed').textContent = `${currency} ${formatMoney(totalBilled)}`;
       document.getElementById('rec-amount-paid').textContent = `${currency} ${formatMoney(payment.amount)}`;
       document.getElementById('rec-total-paid').textContent = `${currency} ${formatMoney(cumulativePaid)}`;
       document.getElementById('rec-balance').textContent = `${currency} ${formatMoney(balanceRemaining)}`;
-      document.getElementById('rec-balance').className = balanceRemaining > 0 ? 'text-rose-600' : 'text-emerald-700';
 
       openModal('receipt-modal');
     }
 
     // =========================================================================
-    // CLASSES, FEE STRUCTURE & TEACHER DIRECTORY
+    // CLASSES & FORM TEACHERS DIRECTORY
     // =========================================================================
     function renderClassesDirectory() {
       const grid = document.getElementById('classes-grid');
+      if (!grid) return;
       const currency = cur();
-      grid.innerHTML = window.appState.classes.map(grade => {
-        const classStudents = window.appState.students.filter(s => s.className === grade.name);
-        const totalCollected = classStudents.reduce((acc, s) => acc + (Number(s.feePaid) || 0), 0);
+      const isBursar = !window.isMasterMode && window.appMode === 'bursar';
 
+      grid.innerHTML = window.appState.classes.map(c => {
+        const count = window.appState.students.filter(s => s.className === c.name).length;
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="px-3 py-1 rounded-xl bg-slate-900 text-amber-400 font-display font-bold text-xs tracking-wide">
-                  ${grade.name}
-                </span>
-                <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
-                  <i class="fa-solid fa-users mr-1 text-slate-700"></i> ${classStudents.length} Pupils
-                </span>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-xl bg-slate-900 text-amber-400 font-display font-bold text-xs">${c.name}</span>
+                <span class="text-xs font-bold text-slate-500">${count} Pupil${count === 1 ? '' : 's'}</span>
               </div>
-
-              <div class="flex items-start gap-3 mt-4">
-                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0 font-bold">
-                  <i class="fa-solid fa-chalkboard-user"></i>
+              <div class="mt-4 pt-3 border-t border-slate-100">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Standard Term Tuition</p>
+                <p class="font-display font-extrabold text-xl text-slate-900 mt-0.5">${currency} ${formatMoney(c.defaultFee)}</p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-user-tie"></i>
                 </div>
                 <div class="min-w-0">
-                  <p class="font-bold text-sm text-slate-900 truncate">${grade.teacherName}</p>
-                  <p class="text-xs text-slate-500 truncate">${grade.qualification}</p>
-                  <p class="text-xs text-slate-600 font-medium mt-1">
-                    <i class="fa-solid fa-phone text-[10px] mr-1 text-emerald-600"></i>${grade.phone}
-                  </p>
+                  <p class="font-bold text-xs text-slate-900 truncate">${c.teacherName}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${c.qualification}</p>
+                  <p class="text-[11px] text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${c.phone}</p>
                 </div>
               </div>
             </div>
-
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-              <div>
-                <span class="text-slate-400">Term Rate:</span>
-                <span class="font-bold text-slate-800 ml-1">${currency} ${formatMoney(grade.defaultFee)}</span>
-                <span class="block text-[10px] text-emerald-700 font-semibold mt-0.5">Collected: ${currency} ${formatMoney(totalCollected)}</span>
-              </div>
-              ${(!window.isMasterMode && window.appMode === 'bursar') ? '' : `
-                <button onclick="openTeacherModal('${grade.name}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center gap-1 cursor-pointer">
-                  <i class="fa-solid fa-pen"></i> Edit
+            ${isBursar ? '' : `
+              <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                <button onclick="openTeacherModal('${c.name}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+                  <i class="fa-solid fa-pen mr-1"></i> Edit Rate / Teacher
                 </button>
-              `}
-            </div>
+              </div>
+            `}
           </div>
         `;
       }).join('');
     }
 
     function openTeacherModal(className = null) {
+      if (!window.isMasterMode && window.appMode === 'bursar') {
+        showToast('Bursar role cannot edit class fees or teachers.', 'error');
+        return;
+      }
       const select = document.getElementById('tch-class');
       if (className) select.value = className;
       onTeacherClassSelect();
@@ -2613,27 +2728,23 @@
 
     function onTeacherClassSelect() {
       const className = document.getElementById('tch-class').value;
-      const existing = window.appState.classes.find(c => c.name === className);
-      if (!existing) return;
-      document.getElementById('tch-fee').value = existing.defaultFee;
-      document.getElementById('tch-name').value = existing.teacherName;
-      document.getElementById('tch-phone').value = existing.phone;
-      document.getElementById('tch-qual').value = existing.qualification;
+      const cls = window.appState.classes.find(c => c.name === className);
+      if (!cls) return;
+      document.getElementById('tch-fee').value = cls.defaultFee;
+      document.getElementById('tch-name').value = cls.teacherName;
+      document.getElementById('tch-phone').value = cls.phone;
+      document.getElementById('tch-qual').value = cls.qualification;
     }
 
     function saveTeacher(e) {
       e.preventDefault();
       const className = document.getElementById('tch-class').value;
-      const idx = window.appState.classes.findIndex(c => c.name === className);
-      if (idx !== -1) {
-        window.appState.classes[idx] = {
-          name: className,
-          defaultFee: parseFloat(document.getElementById('tch-fee').value) || 0,
-          teacherName: document.getElementById('tch-name').value.trim(),
-          phone: document.getElementById('tch-phone').value.trim(),
-          qualification: document.getElementById('tch-qual').value.trim()
-        };
-      }
+      const cls = window.appState.classes.find(c => c.name === className);
+      if (!cls) return;
+      cls.defaultFee = parseFloat(document.getElementById('tch-fee').value) || 0;
+      cls.teacherName = document.getElementById('tch-name').value.trim();
+      cls.phone = document.getElementById('tch-phone').value.trim();
+      cls.qualification = document.getElementById('tch-qual').value.trim();
       closeModal('teacher-modal');
       persistSchoolState();
       showToast(`Updated ${className} teacher & fee rate`);
@@ -2727,6 +2838,7 @@
 
         const studentRows = window.appState.students.map(s => {
           const st = getFeeStatus(s);
+          const b = getStudentFeeBreakdown(s);
           return {
             'Student ID': s.id,
             'Full Name': s.name,
@@ -2736,7 +2848,13 @@
             'Guardian Name': s.guardian,
             'Guardian Phone': s.phone,
             'Admission Date': s.admissionDate,
-            [`Termly Fee Due (${currency})`]: Number(s.feeDue),
+            [`Tuition (${currency})`]: b.tuition,
+            [`Canteen/Feeding (${currency})`]: b.canteen,
+            [`Books/Stationery (${currency})`]: b.books,
+            [`Uniforms (${currency})`]: b.uniform,
+            [`Toiletries/PTA (${currency})`]: b.toiletries,
+            [`Bus/Other (${currency})`]: b.other,
+            [`Total Billed (${currency})`]: Number(s.feeDue),
             [`Amount Paid (${currency})`]: Number(s.feePaid),
             [`Balance Remaining (${currency})`]: st.balance,
             'Fee Status': st.label
