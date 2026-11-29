@@ -1248,6 +1248,16 @@
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getDatabase, ref, set, onValue, off } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBaX5mOJRKL84NJRx_LoTOrib5TUNDmRLQ",
+      authDomain: "schools-de77f.firebaseapp.com",
+      databaseURL: "https://schools-de77f-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "schools-de77f",
+      storageBucket: "schools-de77f.firebasestorage.app",
+      messagingSenderId: "508517641699",
+      appId: "1:508517641699:web:18d3544263eb49724304d6"
+    };
+
     let fbApp = null;
     let fbDb = null;
     let activeListenerRef = null;
@@ -1258,14 +1268,14 @@
       initFromStorage() {
         const raw = localStorage.getItem('wfis_saas_firebase_cfg');
         if (!raw) {
-          this.setStatus(false, 'Local Mode (Offline Ready)');
+          this.connect(DEFAULT_FIREBASE_CONFIG);
           return;
         }
         try {
           const cfg = JSON.parse(raw);
           this.connect(cfg);
         } catch (e) {
-          this.setStatus(false, 'Local Mode (Invalid Config)');
+          this.connect(DEFAULT_FIREBASE_CONFIG);
         }
       },
       async connect(configObj) {
@@ -1296,23 +1306,27 @@
           const remoteData = snapshot.val();
           if (remoteData && remoteData.profile) {
             isRemoteUpdate = true;
-            window.applyRemoteSchoolState(schoolId, remoteData);
-            isRemoteUpdate = false;
+            window.appState = {
+              profile: remoteData.profile,
+              classes: remoteData.classes || getDefaultClasses(),
+              students: remoteData.students || [],
+              payments: remoteData.payments || []
+            };
+            localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(window.appState));
+            if (typeof window.refreshAllViews === 'function') {
+              window.refreshAllViews();
+            }
+            setTimeout(() => { isRemoteUpdate = false; }, 100);
           } else if (window.appState) {
             this.pushSchoolState(schoolId, window.appState);
           }
-        }, (err) => {
-          console.warn('Firebase listener warning:', err);
-          this.setStatus(false, 'Cloud Sync Paused (Offline)');
         });
       },
       pushSchoolState(schoolId, stateObj) {
         if (!this.isConnected || !fbDb || isRemoteUpdate) return;
-        const tenantRef = ref(fbDb, `schools/${schoolId}`);
-        set(tenantRef, {
-          ...stateObj,
-          updatedAt: Date.now()
-        }).catch(err => console.warn('Cloud push error:', err));
+        set(ref(fbDb, `schools/${schoolId}`), stateObj).catch(err => {
+          console.error('Firebase sync write error:', err);
+        });
       },
       setStatus(online, label) {
         const pill = document.getElementById('cloud-status-pill');
@@ -1321,7 +1335,7 @@
         if (!pill || !dot || !text) return;
         text.textContent = label;
         if (online) {
-          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer';
+          pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer';
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         } else {
           pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer';
@@ -1330,83 +1344,32 @@
       }
     };
 
-    window.CloudSync.initFromStorage();
+    window.addEventListener('DOMContentLoaded', () => {
+      window.CloudSync.initFromStorage();
+    });
   </script>
 
-  <!-- ==================== CORE MULTI-TENANT SCHOOL REGISTRY APPLICATION ==================== -->
+  <!-- ==================== MAIN APPLICATION LOGIC ==================== -->
   <script>
-    const REGISTRY_INDEX_KEY = 'wfis_saas_tenants_index_v1';
-    const TENANT_DATA_PREFIX = 'wfis_saas_v1_';
-    const MASTER_PIN_KEY = 'wfis_saas_master_pin_v1';
-    const DEFAULT_MASTER_PIN = '9999';
+    const MASTER_PIN_KEY = 'wfis_saas_master_pin';
+    const TENANTS_INDEX_KEY = 'wfis_saas_tenants_index';
+    const DEFAULT_SCHOOL_ID = 'wise-focus';
 
-    const DEFAULT_CLASSES_TEMPLATE = [
-      { name: 'Creche', defaultFee: 1150, teacherName: 'Mad. Patience Darko', phone: '024 311 4092', qualification: 'Diploma in Early Childhood Ed.' },
-      { name: 'Nursery 1', defaultFee: 1250, teacherName: 'Mad. Faustina Yeboah', phone: '054 782 1190', qualification: 'Diploma in Early Childhood Ed.' },
-      { name: 'Nursery 2', defaultFee: 1250, teacherName: 'Mad. Evelyn Tetteh', phone: '020 912 3341', qualification: 'B.Ed. Early Grade Education' },
-      { name: 'KG 1', defaultFee: 1350, teacherName: 'Mad. Joyce Ofori-Atta', phone: '024 881 7740', qualification: 'B.Ed. Early Grade Education' },
-      { name: 'KG 2', defaultFee: 1350, teacherName: 'Mad. Akosua Konadu', phone: '055 604 8821', qualification: 'B.Ed. Basic Education' },
-      { name: 'Basic 1', defaultFee: 1550, teacherName: 'Mr. Samuel Quansah', phone: '024 673 9912', qualification: 'B.Ed. Primary Education' },
-      { name: 'Basic 2', defaultFee: 1550, teacherName: 'Mad. Priscilla Boakye', phone: '050 441 8201', qualification: 'B.Ed. Primary Education' },
-      { name: 'Basic 3', defaultFee: 1650, teacherName: 'Mr. Bright Amponsah', phone: '024 190 5543', qualification: 'B.Ed. Mathematics & Science' },
-      { name: 'Basic 4', defaultFee: 1650, teacherName: 'Mad. Veronica Mensah', phone: '027 890 1234', qualification: 'B.Ed. English & Social Studies' },
-      { name: 'Basic 5', defaultFee: 1750, teacherName: 'Mr. Isaac Osei-Tutu', phone: '054 339 7781', qualification: 'B.Ed. Basic Education' },
-      { name: 'Basic 6', defaultFee: 1750, teacherName: 'Mr. Stephen Appiah', phone: '024 702 6619', qualification: 'M.Ed. Educational Leadership' },
-      { name: 'Basic 7 (JHS 1)', defaultFee: 1950, teacherName: 'Mr. Daniel Kyei-Baffour', phone: '020 556 8901', qualification: 'B.Sc. Mathematics • JHS Coordinator' },
-      { name: 'Basic 8 (JHS 2)', defaultFee: 1950, teacherName: 'Mad. Lydia Antwi', phone: '024 912 4408', qualification: 'B.A. English & Literature' },
-      { name: 'Basic 9 (JHS 3)', defaultFee: 2150, teacherName: 'Mr. Richard Frimpong', phone: '050 998 3120', qualification: 'M.Phil. Science Education • BECE Lead' }
-    ];
-
-    function buildSeedDataForSchool(profile, includeSamplePupils = true) {
-      const classes = JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE));
-      if (!includeSamplePupils) {
-        classes.forEach(c => {
-          c.teacherName = 'Unassigned Form Tutor';
-          c.phone = '-';
-          c.qualification = 'Pending Assignment';
-        });
-        return { profile, students: [], payments: [], classes };
-      }
-
-      const pfx = profile.prefix || 'WFIS';
-      const students = [
-        { id: `${pfx}-2026-001`, name: 'Kwabena Owusu-Ansah', gender: 'Male', dob: '2016-04-12', className: 'Basic 4', guardian: 'Dr. Emmanuel Owusu-Ansah', phone: '024 419 8821', admissionDate: '2023-09-11', feeDue: 1650, feePaid: 1650 },
-        { id: `${pfx}-2026-002`, name: 'Abena Serwaa Mensah', gender: 'Female', dob: '2014-08-23', className: 'Basic 6', guardian: 'Mrs. Comfort Mensah', phone: '050 772 3409', admissionDate: '2022-01-17', feeDue: 1750, feePaid: 1200 },
-        { id: `${pfx}-2026-003`, name: 'Nii Armah Tetteh', gender: 'Male', dob: '2012-11-05', className: 'Basic 8 (JHS 2)', guardian: 'Mr. Solomon Nii Tetteh', phone: '027 611 9045', admissionDate: '2021-09-14', feeDue: 1950, feePaid: 1950 },
-        { id: `${pfx}-2026-004`, name: 'Akosua Afriyie Boateng', gender: 'Female', dob: '2019-02-19', className: 'Basic 1', guardian: 'Mr. Yaw Boateng', phone: '024 908 1122', admissionDate: '2025-09-08', feeDue: 1550, feePaid: 800 },
-        { id: `${pfx}-2026-005`, name: 'Kofi Osei-Bonsu', gender: 'Male', dob: '2021-06-30', className: 'KG 1', guardian: 'Mad. Beatrice Osei-Bonsu', phone: '055 341 7890', admissionDate: '2025-09-08', feeDue: 1350, feePaid: 0 },
-        { id: `${pfx}-2026-006`, name: 'Efua Nkrumah-Acquah', gender: 'Female', dob: '2011-09-14', className: 'Basic 9 (JHS 3)', guardian: 'Rev. Daniel Acquah', phone: '020 813 4567', admissionDate: '2020-09-15', feeDue: 2150, feePaid: 2150 }
-      ];
-
-      const payments = [
-        { receiptNo: 'REC-2026-1001', date: '2026-09-08', studentId: `${pfx}-2026-001`, studentName: 'Kwabena Owusu-Ansah', className: 'Basic 4', amount: 1650, method: 'Bank Transfer', note: 'Full Term Tuition Settlement' },
-        { receiptNo: 'REC-2026-1002', date: '2026-09-09', studentId: `${pfx}-2026-002`, studentName: 'Abena Serwaa Mensah', className: 'Basic 6', amount: 1200, method: 'MTN MoMo', note: 'MTN MoMo ID: 884920192 - Part Payment' },
-        { receiptNo: 'REC-2026-1003', date: '2026-09-10', studentId: `${pfx}-2026-003`, studentName: 'Nii Armah Tetteh', className: 'Basic 8 (JHS 2)', amount: 1950, method: 'Cash', note: 'Paid at Bursar Desk' },
-        { receiptNo: 'REC-2026-1004', date: '2026-09-12', studentId: `${pfx}-2026-004`, studentName: 'Akosua Afriyie Boateng', className: 'Basic 1', amount: 800, method: 'Telecel Cash', note: 'Initial Deposit' },
-        { receiptNo: 'REC-2026-1005', date: '2026-09-14', studentId: `${pfx}-2026-006`, studentName: 'Efua Nkrumah-Acquah', className: 'Basic 9 (JHS 3)', amount: 2150, method: 'Bank Transfer', note: 'GCB Bank Deposit Slip #4491' }
-      ];
-
-      return { profile, students, payments, classes };
-    }
-
-    // =========================================================================
-    // STRICT TENANT ISOLATION & SUPER-ADMIN MASTER GATE STATE
-    // =========================================================================
-    window.isMasterMode = false;       // TRUE only when opened via base URL or ?master=1
-    window.isGateUnlocked = false;     // TRUE after PIN verified
-    window.currentSchoolId = 'wise-focus';
-    window.appMode = 'admin';          // 'admin' or 'bursar'
+    window.isMasterMode = false;
+    window.appMode = 'admin';
+    window.currentSchoolId = DEFAULT_SCHOOL_ID;
     window.appState = null;
 
-    // =========================================================================
-    // CORE UTILITY, FORMATTING, MODAL & NAVIGATION HELPERS
-    // =========================================================================
+    function getMasterPin() {
+      return localStorage.getItem(MASTER_PIN_KEY) || '9999';
+    }
+
     function cur() {
       return (window.appState && window.appState.profile && window.appState.profile.currency) || 'GHS';
     }
 
-    function formatMoney(amount) {
-      const num = parseFloat(amount) || 0;
+    function formatMoney(val) {
+      const num = parseFloat(val) || 0;
       return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
@@ -1414,54 +1377,86 @@
       const due = Number(student.feeDue) || 0;
       const paid = Number(student.feePaid) || 0;
       const balance = Math.max(0, due - paid);
-
-      if (balance === 0 && due > 0) {
+      if (balance === 0) {
         return { label: 'Paid', balance: 0, badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      } else if (paid > 0 && balance > 0) {
-        return { label: 'Partial', balance, badge: 'bg-amber-50 text-amber-800 border-amber-200' };
-      } else if (due === 0) {
-        return { label: 'Paid', balance: 0, badge: 'bg-slate-100 text-slate-700 border-slate-200' };
+      } else if (paid > 0) {
+        return { label: 'Partial', balance, badge: 'bg-amber-50 text-amber-700 border-amber-200' };
       } else {
         return { label: 'Owing', balance, badge: 'bg-rose-50 text-rose-700 border-rose-200' };
       }
     }
 
     function generateNextStudentId() {
-      const pfx = (window.appState?.profile?.prefix || 'SCH').toUpperCase();
+      const prefix = (window.appState.profile.prefix || 'WFIS').toUpperCase();
       const year = new Date().getFullYear();
-      let maxNum = 0;
-      (window.appState?.students || []).forEach(s => {
-        const match = String(s.id).match(/(\d+)$/);
-        if (match) {
-          const val = parseInt(match[1], 10);
-          if (val > maxNum) maxNum = val;
-        }
-      });
-      return `${pfx}-${year}-${String(maxNum + 1).padStart(3, '0')}`;
+      const count = window.appState.students.length + 1;
+      let candidate = `${prefix}-${year}-${String(count).padStart(3, '0')}`;
+      let bump = count;
+      while (window.appState.students.some(s => s.id === candidate)) {
+        bump++;
+        candidate = `${prefix}-${year}-${String(bump).padStart(3, '0')}`;
+      }
+      return candidate;
     }
 
     function generateNextReceiptNo() {
       const year = new Date().getFullYear();
-      let maxNum = 1000;
-      (window.appState?.payments || []).forEach(p => {
-        const match = String(p.receiptNo).match(/(\d+)$/);
-        if (match) {
-          const val = parseInt(match[1], 10);
-          if (val > maxNum) maxNum = val;
-        }
-      });
-      return `REC-${year}-${maxNum + 1}`;
+      const num = 1001 + window.appState.payments.length;
+      return `REC-${year}-${num}`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const isErr = type === 'error';
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-xs font-bold transition-all duration-300 ${
+        isErr ? 'bg-rose-950 text-rose-100 border-rose-800' : 'bg-slate-900 text-white border-slate-700'
+      }`;
+      toast.innerHTML = `<i class="fa-solid ${isErr ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'} text-sm"></i><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
     }
 
     function switchTab(tabName) {
       const tabs = ['dashboard', 'students', 'fees', 'classes', 'exports', 'settings'];
       const titles = {
         dashboard: ['Executive Dashboard', 'Real-time school enrollment metrics, fee collections & financial health'],
-        students: ['Master Student Registry', 'Manage enrolled pupils, biodata, guardian contacts & balances'],
-        fees: ['Fee Ledger & Receipts', 'Track all tuition fee transactions and print official school receipts'],
-        classes: ['Classes & Fee Structure', 'Configure standard termly fee rates and assigned form teachers'],
-        exports: ['Excel Exports & Backup', 'Generate multi-sheet .xlsx workbooks, CSVs & JSON backups'],
-        settings: ['School Profile & PINs', 'Customize school branding, receipt headers, and Admin/Bursar PINs']
+        students: ['Master Student Registry', 'Complete pupil biodata, guardian contacts & termly fee balances'],
+        fees: ['Fee Ledger & Receipts', 'Record tuition payments & print official school receipts'],
+        classes: ['Classes & Fee Structure', 'Manage academic grades, termly fee rates & form teachers'],
+        exports: ['Excel Exports & Backup', 'Download multi-sheet .xlsx workbooks, CSVs & JSON backups'],
+        settings: ['School Profile & PINs', 'Configure school branding, ID prefixes & Admin/Bursar PINs']
       };
 
       tabs.forEach(t => {
@@ -1482,161 +1477,108 @@
         document.getElementById('page-subtitle').textContent = titles[tabName][1];
       }
 
-      if (tabName === 'settings') {
-        populateSettingsForm();
-      }
-
-      // Auto-close mobile sidebar if open
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
-        sidebar.classList.add('-translate-x-full');
-        if (backdrop) backdrop.classList.add('hidden');
+      if (tabName === 'settings') populateSettingsForm();
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
       }
     }
 
-    function toggleMobileSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      if (!sidebar || !backdrop) return;
-      const isClosed = sidebar.classList.contains('-translate-x-full');
-      sidebar.classList.toggle('-translate-x-full', !isClosed);
-      backdrop.classList.toggle('hidden', !isClosed);
+    // =========================================================================
+    // MULTI-TENANT DATA STORE & DEFAULT CLASSES
+    // =========================================================================
+    function getDefaultClasses() {
+      return [
+        { name: 'Creche', defaultFee: 1100, teacherName: 'Madam Comfort Mensah', phone: '024 311 4022', qualification: 'Diploma Early Childhood' },
+        { name: 'Nursery 1', defaultFee: 1150, teacherName: 'Madam Evelyn Boateng', phone: '055 204 8819', qualification: 'Diploma Early Childhood' },
+        { name: 'Nursery 2', defaultFee: 1150, teacherName: 'Madam Grace Ofori', phone: '020 819 3340', qualification: 'B.Ed. Early Grade' },
+        { name: 'KG 1', defaultFee: 1250, teacherName: 'Madam Akosua Darko', phone: '024 776 9012', qualification: 'B.Ed. Early Grade' },
+        { name: 'KG 2', defaultFee: 1250, teacherName: 'Madam Lydia Asante', phone: '054 908 1123', qualification: 'B.Ed. Early Grade' },
+        { name: 'Basic 1', defaultFee: 1450, teacherName: 'Mr. Samuel Owusu', phone: '024 612 7781', qualification: 'B.Ed. Primary Education' },
+        { name: 'Basic 2', defaultFee: 1450, teacherName: 'Madam Beatrice Tetteh', phone: '050 441 9082', qualification: 'B.Ed. Primary Education' },
+        { name: 'Basic 3', defaultFee: 1500, teacherName: 'Mr. Daniel Appiah', phone: '024 998 3104', qualification: 'B.Ed. Basic Education' },
+        { name: 'Basic 4', defaultFee: 1550, teacherName: 'Madam Priscilla Agyemang', phone: '055 712 4409', qualification: 'B.Ed. Basic Education' },
+        { name: 'Basic 5', defaultFee: 1600, teacherName: 'Mr. Emmanuel Quansah', phone: '020 554 7812', qualification: 'B.Ed. Mathematics & Science' },
+        { name: 'Basic 6', defaultFee: 1650, teacherName: 'Mr. Richard Frimpong', phone: '024 883 2210', qualification: 'B.Ed. Upper Primary' },
+        { name: 'Basic 7 (JHS 1)', defaultFee: 1850, teacherName: 'Mr. Patrick Acheampong', phone: '054 331 8904', qualification: 'B.Sc. / PGDE Integrated Science' },
+        { name: 'Basic 8 (JHS 2)', defaultFee: 1900, teacherName: 'Madam Faustina Osei', phone: '024 119 6754', qualification: 'B.A. English & Social Studies' },
+        { name: 'Basic 9 (JHS 3)', defaultFee: 2050, teacherName: 'Mr. Gideon Kyei-Baffour', phone: '050 902 4418', qualification: 'M.Ed. Educational Leadership' }
+      ];
     }
 
-    function openModal(modalId) {
-      const el = document.getElementById(modalId);
-      if (!el) return;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function closeModal(modalId) {
-      const el = document.getElementById(modalId);
-      if (!el) return;
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const isError = type === 'error';
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-bold flex items-center gap-2.5 transition-all duration-300 ${
-        isError
-          ? 'bg-rose-950 text-rose-100 border-rose-800'
-          : 'bg-slate-900 text-white border-slate-700'
-      }`;
-      toast.innerHTML = `
-        <i class="fa-solid ${isError ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'} text-sm"></i>
-        <span>${message}</span>
-      `;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-6px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    function getMasterPin() {
-      return localStorage.getItem(MASTER_PIN_KEY) || DEFAULT_MASTER_PIN;
+    function buildSeedDataForSchool(profile, withSampleStudents = true) {
+      const classes = getDefaultClasses();
+      if (!withSampleStudents) {
+        return { profile, classes, students: [], payments: [] };
+      }
+      const pfx = (profile.prefix || 'WFIS').toUpperCase();
+      const yr = new Date().getFullYear();
+      const students = [
+        { id: `${pfx}-${yr}-001`, name: 'Kwame Boateng Mensah', gender: 'Male', dob: '2016-04-12', className: 'Basic 4', guardian: 'Mr. Kofi Mensah', phone: '024 412 8890', admissionDate: `${yr}-09-02`, feeDue: 1550, feePaid: 1550 },
+        { id: `${pfx}-${yr}-002`, name: 'Ama Serwaa Adjei', gender: 'Female', dob: '2017-08-23', className: 'Basic 3', guardian: 'Mrs. Gifty Adjei', phone: '055 890 1124', admissionDate: `${yr}-09-02`, feeDue: 1500, feePaid: 1000 },
+        { id: `${pfx}-${yr}-003`, name: 'Nana Yaw Osei-Tutu', gender: 'Male', dob: '2013-02-19', className: 'Basic 8 (JHS 2)', guardian: 'Dr. Kwabena Osei-Tutu', phone: '020 741 9920', admissionDate: `${yr}-09-03`, feeDue: 1900, feePaid: 1900 },
+        { id: `${pfx}-${yr}-004`, name: 'Abena Pokuaa Asante', gender: 'Female', dob: '2019-11-05', className: 'KG 2', guardian: 'Mr. Yaw Asante', phone: '024 901 3345', admissionDate: `${yr}-09-04`, feeDue: 1250, feePaid: 0 },
+        { id: `${pfx}-${yr}-005`, name: 'Efua Mansa Quayson', gender: 'Female', dob: '2014-06-30', className: 'Basic 6', guardian: 'Madam Comfort Quayson', phone: '054 221 7783', admissionDate: `${yr}-09-05`, feeDue: 1650, feePaid: 1200 },
+        { id: `${pfx}-${yr}-006`, name: 'Kojo Annan Nkrumah', gender: 'Male', dob: '2018-01-15', className: 'Basic 1', guardian: 'Mr. Kwesi Nkrumah', phone: '024 553 0091', admissionDate: `${yr}-09-06`, feeDue: 1450, feePaid: 1450 }
+      ];
+      const payments = [
+        { receiptNo: `REC-${yr}-1001`, date: `${yr}-09-02`, studentId: students[0].id, studentName: students[0].name, className: students[0].className, amount: 1550, method: 'MTN MoMo', note: 'Full Term 1 Tuition' },
+        { receiptNo: `REC-${yr}-1002`, date: `${yr}-09-02`, studentId: students[1].id, studentName: students[1].name, className: students[1].className, amount: 1000, method: 'Bank Transfer', note: 'First Installment' },
+        { receiptNo: `REC-${yr}-1003`, date: `${yr}-09-03`, studentId: students[2].id, studentName: students[2].name, className: students[2].className, amount: 1900, method: 'Cash', note: 'Full Term Payment' },
+        { receiptNo: `REC-${yr}-1004`, date: `${yr}-09-05`, studentId: students[4].id, studentName: students[4].name, className: students[4].className, amount: 1200, method: 'Telecel Cash', note: 'Part Fee Deposit' },
+        { receiptNo: `REC-${yr}-1005`, date: `${yr}-09-06`, studentId: students[5].id, studentName: students[5].name, className: students[5].className, amount: 1450, method: 'MTN MoMo', note: 'Full Admission & Tuition' }
+      ];
+      return { profile, classes, students, payments };
     }
 
     function getTenantsIndex() {
       try {
-        const raw = localStorage.getItem(REGISTRY_INDEX_KEY);
+        const raw = localStorage.getItem(TENANTS_INDEX_KEY);
         if (raw) {
-          const list = JSON.parse(raw);
-          if (Array.isArray(list) && list.length > 0) return list;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
       } catch (e) {}
-
-      const defaultIndex = [{
-        id: 'wise-focus',
+      const defaultTenant = {
+        id: DEFAULT_SCHOOL_ID,
         name: 'Wise Focus International School',
         prefix: 'WFIS',
         address: 'P.O. Box GP 4821, Accra – Ghana',
         contact: '+233 (0) 302 784 910',
         status: 'Active'
-      }];
-      localStorage.setItem(REGISTRY_INDEX_KEY, JSON.stringify(defaultIndex));
-      return defaultIndex;
+      };
+      localStorage.setItem(TENANTS_INDEX_KEY, JSON.stringify([defaultTenant]));
+      return [defaultTenant];
     }
 
     function saveTenantsIndex(list) {
-      localStorage.setItem(REGISTRY_INDEX_KEY, JSON.stringify(list));
-    }
-
-    function resolveAccessContextFromURL() {
-      const params = new URLSearchParams(window.location.search);
-      const urlSchool = (params.get('school') || params.get('tenant') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
-      const forceMaster = params.get('master') === '1';
-      const urlMode = (params.get('mode') || '').trim().toLowerCase();
-
-      // If no ?school= parameter is present OR ?master=1 is passed => Master Super-Admin Console
-      if (!urlSchool || forceMaster) {
-        window.isMasterMode = true;
-        window.appMode = 'admin';
-        const index = getTenantsIndex();
-        return urlSchool && index.some(t => t.id === urlSchool) ? urlSchool : (index[0]?.id || 'wise-focus');
-      }
-
-      // Otherwise => Strictly Isolated School Tenant Mode
-      window.isMasterMode = false;
-      window.appMode = urlMode === 'bursar' ? 'bursar' : 'admin';
-
-      const index = getTenantsIndex();
-      if (!index.some(t => t.id === urlSchool)) {
-        const formattedTitle = urlSchool.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-        const derivedPrefix = urlSchool.split('-').map(w => w[0] || '').join('').toUpperCase().slice(0, 5) || 'SCH';
-        index.push({
-          id: urlSchool,
-          name: formattedTitle,
-          prefix: derivedPrefix,
-          address: 'Ghana',
-          contact: 'School Administration',
-          status: 'Active'
-        });
-        saveTenantsIndex(index);
-      }
-      return urlSchool;
+      localStorage.setItem(TENANTS_INDEX_KEY, JSON.stringify(list));
     }
 
     function loadTenantState(schoolId) {
-      const storageKey = TENANT_DATA_PREFIX + schoolId;
-      try {
-        const raw = localStorage.getItem(storageKey);
-        if (raw) {
+      const raw = localStorage.getItem(`wfis_tenant_${schoolId}`);
+      if (raw) {
+        try {
           const parsed = JSON.parse(raw);
-          if (!parsed.classes || !Array.isArray(parsed.classes)) {
-            parsed.classes = JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE));
-          }
-          if (!parsed.profile.pin) parsed.profile.pin = '1234';
-          if (!parsed.profile.bursarPin) parsed.profile.bursarPin = '2222';
-          if (!parsed.profile.status) parsed.profile.status = 'Active';
-          return parsed;
-        }
-      } catch (e) {}
-
+          if (parsed && parsed.profile) return parsed;
+        } catch (e) {}
+      }
       const index = getTenantsIndex();
       const meta = index.find(t => t.id === schoolId) || {
         id: schoolId,
-        name: schoolId === 'wise-focus' ? 'Wise Focus International School' : schoolId.toUpperCase(),
-        prefix: schoolId === 'wise-focus' ? 'WFIS' : 'SCH',
-        address: 'P.O. Box GP 4821, Accra – Ghana',
-        contact: '+233 (0) 302 784 910',
+        name: schoolId === DEFAULT_SCHOOL_ID ? 'Wise Focus International School' : schoolId.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+        prefix: schoolId.slice(0, 4).toUpperCase() || 'SCH',
+        address: 'Accra – Ghana',
+        contact: '+233 24 000 0000',
         status: 'Active'
       };
-
       const profile = {
-        id: schoolId,
+        id: meta.id,
         name: meta.name,
-        motto: schoolId === 'wise-focus' ? 'Wisdom, Integrity & Excellence' : 'Knowledge, Discipline & Success',
-        address: meta.address || 'Accra, Ghana',
-        contact: meta.contact || '+233 000 000 000',
-        prefix: meta.prefix || 'SCH',
+        motto: 'Wisdom, Integrity & Excellence',
+        address: meta.address,
+        contact: meta.contact,
+        prefix: meta.prefix,
         currency: 'GHS',
         academicYear: '2026/2027',
         term: 'Term 1',
@@ -1644,167 +1586,13 @@
         bursarPin: '2222',
         status: meta.status || 'Active'
       };
-
-      const seeded = buildSeedDataForSchool(profile, schoolId === 'wise-focus');
-      localStorage.setItem(storageKey, JSON.stringify(seeded));
+      const seeded = buildSeedDataForSchool(profile, schoolId === DEFAULT_SCHOOL_ID);
+      localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(seeded));
       return seeded;
     }
 
-    function configureSecurityGateUI() {
-      const gateOverlay = document.getElementById('security-gate-overlay');
-      const appShell = document.getElementById('app-shell');
-      const suspendedView = document.getElementById('gate-suspended-view');
-      const unlockForm = document.getElementById('gate-unlock-form');
-      const roleSelector = document.getElementById('gate-role-selector-box');
-      const hintText = document.getElementById('gate-hint-text');
-
-      gateOverlay.classList.remove('hidden');
-      appShell.classList.add('hidden');
-      document.getElementById('gate-pin-input').value = '';
-
-      if (window.isMasterMode) {
-        // Master Super-Admin Lock Screen
-        document.getElementById('gate-icon').className = 'fa-solid fa-crown';
-        document.getElementById('gate-badge').innerHTML = '<i class="fa-solid fa-crown"></i> Super-Admin Master Console';
-        document.getElementById('gate-title').textContent = 'Master School Portfolio';
-        document.getElementById('gate-subtitle').textContent = 'System Owner Access Only • Multi-Tenant Control';
-        document.getElementById('gate-pin-label').textContent = 'Enter Master Super-Admin PIN';
-        document.getElementById('gate-submit-text').textContent = 'Unlock Master Console';
-        roleSelector.classList.add('hidden');
-        suspendedView.classList.add('hidden');
-        unlockForm.classList.remove('hidden');
-        hintText.classList.remove('hidden');
-      } else {
-        // Isolated School Tenant Lock Screen
-        const p = window.appState.profile;
-        document.getElementById('gate-icon').className = 'fa-solid fa-graduation-cap';
-        document.getElementById('gate-badge').innerHTML = `<i class="fa-solid fa-lock"></i> Isolated Tenant • ${p.prefix}`;
-        document.getElementById('gate-title').textContent = p.name;
-        document.getElementById('gate-subtitle').textContent = `${p.academicYear} • ${p.term}`;
-
-        if (p.status === 'Suspended') {
-          document.getElementById('suspended-school-name').textContent = p.name;
-          document.getElementById('suspended-school-slug').textContent = p.id;
-          suspendedView.classList.remove('hidden');
-          unlockForm.classList.add('hidden');
-        } else {
-          suspendedView.classList.add('hidden');
-          unlockForm.classList.remove('hidden');
-          roleSelector.classList.remove('hidden');
-          hintText.classList.add('hidden');
-
-          // Pre-select role from URL ?mode=bursar or admin
-          const radios = document.querySelectorAll('input[name="gate-role"]');
-          radios.forEach(r => { r.checked = (r.value === window.appMode); });
-          onGateRoleChange();
-        }
-      }
-    }
-
-    function onGateRoleChange() {
-      const selected = document.querySelector('input[name="gate-role"]:checked')?.value || 'admin';
-      window.appMode = selected;
-      document.getElementById('gate-pin-label').textContent =
-        selected === 'bursar' ? 'Enter School Bursar Desk PIN' : 'Enter School Admin / Proprietor PIN';
-      document.getElementById('gate-submit-text').textContent =
-        selected === 'bursar' ? 'Unlock Bursar Desk' : 'Unlock School Admin';
-    }
-
-    function handleGateUnlock(e) {
-      e.preventDefault();
-      const enteredPin = document.getElementById('gate-pin-input').value.trim();
-
-      if (window.isMasterMode) {
-        if (enteredPin !== getMasterPin()) {
-          showToast('Invalid Master Super-Admin PIN.', 'error');
-          return;
-        }
-        window.isGateUnlocked = true;
-        window.appMode = 'admin';
-      } else {
-        const p = window.appState.profile;
-        const expectedPin = window.appMode === 'bursar' ? (p.bursarPin || '2222') : (p.pin || '1234');
-        if (enteredPin !== expectedPin) {
-          showToast(`Incorrect ${window.appMode === 'bursar' ? 'Bursar' : 'School Admin'} PIN.`, 'error');
-          return;
-        }
-        window.isGateUnlocked = true;
-      }
-
-      document.getElementById('security-gate-overlay').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-      refreshAllViews();
-      showToast(window.isMasterMode ? 'Master Super-Admin Console Unlocked' : `Welcome to ${window.appState.profile.name}`);
-    }
-
-    function lockCurrentSession() {
-      window.isGateUnlocked = false;
-      configureSecurityGateUI();
-    }
-
-    function switchActiveSchool(schoolId, pushUrl = true) {
-      // Strictly block tenant switching if not in Master Super-Admin Mode
-      if (!window.isMasterMode && schoolId !== window.currentSchoolId) {
-        showToast('Tenant switching is restricted to the System Administrator.', 'error');
-        return;
-      }
-
-      window.currentSchoolId = schoolId;
-      window.appState = loadTenantState(schoolId);
-
-      if (pushUrl && window.isMasterMode) {
-        try {
-          const url = new URL(window.location.href);
-          url.searchParams.set('school', schoolId);
-          url.searchParams.set('master', '1');
-          window.history.replaceState({}, '', url.toString());
-        } catch (e) {}
-      }
-
-      if (window.CloudSync && window.CloudSync.isConnected) {
-        window.CloudSync.subscribeToSchool(schoolId);
-      }
-
-      refreshAllViews();
-      closeModal('school-switcher-modal');
-    }
-
-    window.applyRemoteSchoolState = function(schoolId, remoteData) {
-      if (schoolId !== window.currentSchoolId) return;
-      window.appState = {
-        profile: remoteData.profile || window.appState.profile,
-        students: Array.isArray(remoteData.students) ? remoteData.students : [],
-        payments: Array.isArray(remoteData.payments) ? remoteData.payments : [],
-        classes: Array.isArray(remoteData.classes) ? remoteData.classes : JSON.parse(JSON.stringify(DEFAULT_CLASSES_TEMPLATE))
-      };
-      localStorage.setItem(TENANT_DATA_PREFIX + schoolId, JSON.stringify(window.appState));
-
-      const idxList = getTenantsIndex();
-      const idx = idxList.findIndex(t => t.id === schoolId);
-      if (idx !== -1 && window.appState.profile.name) {
-        idxList[idx].name = window.appState.profile.name;
-        idxList[idx].prefix = window.appState.profile.prefix;
-        idxList[idx].status = window.appState.profile.status || 'Active';
-        saveTenantsIndex(idxList);
-      }
-
-      // Immediately enforce suspension if Super-Admin suspends a school in real time
-      if (!window.isMasterMode && window.appState.profile.status === 'Suspended') {
-        configureSecurityGateUI();
-        return;
-      }
-
-      refreshAllViews();
-    };
-
     function persistSchoolState() {
-      const storageKey = TENANT_DATA_PREFIX + window.currentSchoolId;
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(window.appState));
-      } catch (e) {
-        showToast('Storage quota warning on this browser.', 'error');
-      }
-
+      localStorage.setItem(`wfis_tenant_${window.currentSchoolId}`, JSON.stringify(window.appState));
       if (window.CloudSync && window.CloudSync.isConnected) {
         window.CloudSync.pushSchoolState(window.currentSchoolId, window.appState);
       }
@@ -1812,58 +1600,169 @@
     }
 
     // =========================================================================
-    // MULTI-TENANT SCHOOL SWITCHER, ONBOARDING & LINK SHARING (MASTER GUARDED)
+    // URL ROUTING, SECURITY GATE & STRICT TENANT ISOLATION
     // =========================================================================
-    function openSchoolSwitcherModal() {
-      if (!window.isMasterMode || !window.isGateUnlocked) {
-        showToast('Access Denied: Super-Admin Master Console only.', 'error');
+    function resolveAccessContextFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const schoolParam = (params.get('school') || '').trim().toLowerCase();
+      const masterParam = params.get('master');
+      const modeParam = (params.get('mode') || 'admin').trim().toLowerCase();
+
+      if (schoolParam) {
+        window.isMasterMode = false;
+        window.appMode = modeParam === 'bursar' ? 'bursar' : 'admin';
+        return schoolParam;
+      } else {
+        window.isMasterMode = true;
+        window.appMode = 'admin';
+        return DEFAULT_SCHOOL_ID;
+      }
+    }
+
+    function configureSecurityGateUI() {
+      const gateOverlay = document.getElementById('security-gate-overlay');
+      const appShell = document.getElementById('app-shell');
+      const suspendedView = document.getElementById('gate-suspended-view');
+      const unlockForm = document.getElementById('gate-unlock-form');
+      const roleBox = document.getElementById('gate-role-selector-box');
+      const p = window.appState.profile;
+
+      gateOverlay.classList.remove('hidden');
+      gateOverlay.classList.add('flex');
+      appShell.classList.add('hidden');
+
+      if (!window.isMasterMode && p.status === 'Suspended') {
+        document.getElementById('gate-title').textContent = p.name;
+        document.getElementById('gate-subtitle').textContent = 'Isolated School Registry Portal';
+        document.getElementById('suspended-school-name').textContent = p.name;
+        document.getElementById('suspended-school-slug').textContent = p.id;
+        suspendedView.classList.remove('hidden');
+        unlockForm.classList.add('hidden');
         return;
       }
 
-      const index = getTenantsIndex();
+      suspendedView.classList.add('hidden');
+      unlockForm.classList.remove('hidden');
+
+      if (window.isMasterMode) {
+        document.getElementById('gate-badge').innerHTML = '<i class="fa-solid fa-crown"></i> Super-Admin Master Gate';
+        document.getElementById('gate-title').textContent = 'Master School Portfolio';
+        document.getElementById('gate-subtitle').textContent = 'Multi-tenant administration & school onboarding';
+        document.getElementById('gate-pin-label').textContent = 'Master Super-Admin PIN';
+        document.getElementById('gate-hint-text').innerHTML = 'Default Master PIN: <span class="font-mono font-bold text-slate-800">9999</span> (Customizable inside Master Console)';
+        roleBox.classList.add('hidden');
+      } else {
+        document.getElementById('gate-badge').innerHTML = '<i class="fa-solid fa-lock"></i> Isolated School Tenant';
+        document.getElementById('gate-title').textContent = p.name;
+        document.getElementById('gate-subtitle').textContent = `${p.academicYear} • ${p.term}`;
+        roleBox.classList.remove('hidden');
+        const radios = document.querySelectorAll('input[name="gate-role"]');
+        radios.forEach(r => { r.checked = (r.value === window.appMode); });
+        onGateRoleChange();
+      }
+      document.getElementById('gate-pin-input').value = '';
+    }
+
+    function onGateRoleChange() {
+      const selected = document.querySelector('input[name="gate-role"]:checked')?.value || 'admin';
+      window.appMode = selected;
+      if (selected === 'bursar') {
+        document.getElementById('gate-pin-label').textContent = 'Bursar / Accounts Desk PIN';
+        document.getElementById('gate-hint-text').innerHTML = 'Default Bursar PIN: <span class="font-mono font-bold text-slate-800">2222</span>';
+      } else {
+        document.getElementById('gate-pin-label').textContent = 'School Admin / Proprietor PIN';
+        document.getElementById('gate-hint-text').innerHTML = 'Default School Admin PIN: <span class="font-mono font-bold text-slate-800">1234</span>';
+      }
+    }
+
+    function handleGateUnlock(e) {
+      e.preventDefault();
+      const entered = document.getElementById('gate-pin-input').value.trim();
+      const p = window.appState.profile;
+
+      if (window.isMasterMode) {
+        if (entered !== getMasterPin()) {
+          showToast('Invalid Master Super-Admin PIN!', 'error');
+          return;
+        }
+      } else {
+        const expectedPin = window.appMode === 'bursar' ? (p.bursarPin || '2222') : (p.pin || '1234');
+        if (entered !== expectedPin) {
+          showToast(`Invalid ${window.appMode === 'bursar' ? 'Bursar' : 'School Admin'} PIN!`, 'error');
+          return;
+        }
+      }
+
+      document.getElementById('security-gate-overlay').classList.add('hidden');
+      document.getElementById('security-gate-overlay').classList.remove('flex');
+      document.getElementById('app-shell').classList.remove('hidden');
+      refreshAllViews();
+      showToast(window.isMasterMode ? 'Master Super-Admin Console unlocked' : `Welcome to ${p.name}`);
+    }
+
+    function lockCurrentSession() {
+      configureSecurityGateUI();
+    }
+
+    // =========================================================================
+    // MASTER SUPER-ADMIN PORTFOLIO & MULTI-SCHOOL ENROLLMENT
+    // =========================================================================
+    function openSchoolSwitcherModal() {
+      if (!window.isMasterMode) return;
+      renderEnrolledSchoolsList();
+      document.getElementById('master-pin-setting-input').value = getMasterPin();
+      openModal('school-switcher-modal');
+    }
+
+    function updateMasterAdminPin(e) {
+      e.preventDefault();
+      if (!window.isMasterMode) return;
+      const newPin = document.getElementById('master-pin-setting-input').value.trim();
+      if (!newPin) return;
+      localStorage.setItem(MASTER_PIN_KEY, newPin);
+      showToast('Master Super-Admin PIN updated!');
+    }
+
+    function renderEnrolledSchoolsList() {
+      const list = getTenantsIndex();
       let totalNetworkPupils = 0;
-      index.forEach(sch => {
-        const st = loadTenantState(sch.id);
-        totalNetworkPupils += (st.students || []).length;
+      list.forEach(t => {
+        const st = loadTenantState(t.id);
+        totalNetworkPupils += (st.students ? st.students.length : 0);
       });
 
-      document.getElementById('modal-school-count').textContent = `${index.length} School${index.length === 1 ? '' : 's'}`;
-      document.getElementById('modal-network-pupils').textContent = `${totalNetworkPupils} Pupil${totalNetworkPupils === 1 ? '' : 's'}`;
-      document.getElementById('master-pin-setting-input').value = getMasterPin();
+      document.getElementById('modal-school-count').textContent = `${list.length} School${list.length === 1 ? '' : 's'}`;
+      document.getElementById('modal-network-pupils').textContent = `${totalNetworkPupils} Pupils`;
 
-      const listEl = document.getElementById('enrolled-schools-list');
-      listEl.innerHTML = index.map(sch => {
-        const isCurrent = sch.id === window.currentSchoolId;
-        const tenantData = loadTenantState(sch.id);
-        const pupilCount = (tenantData.students || []).length;
-        const isSuspended = (tenantData.profile.status || sch.status) === 'Suspended';
+      const container = document.getElementById('enrolled-schools-list');
+      container.innerHTML = list.map(t => {
+        const isCurrent = t.id === window.currentSchoolId;
+        const tenantData = loadTenantState(t.id);
+        const pupilCount = tenantData.students ? tenantData.students.length : 0;
+        const isSuspended = (tenantData.profile.status || t.status) === 'Suspended';
 
         return `
-          <div class="p-4 rounded-xl border transition flex flex-col justify-between gap-3 ${isCurrent ? 'bg-slate-900 text-white border-slate-900 shadow-md' : 'bg-white border-slate-200 text-slate-800'}">
-            <div onclick="switchActiveSchool('${sch.id}')" class="cursor-pointer">
+          <div class="p-4 rounded-2xl border ${isCurrent ? 'border-indigo-500 bg-indigo-50/40' : 'border-slate-200 bg-white'} flex flex-col justify-between gap-3">
+            <div>
               <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                  <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded ${isCurrent ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-700'}">${sch.prefix || 'SCH'}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSuspended ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-500'}">
-                    ${isSuspended ? 'Suspended' : 'Active'}
-                  </span>
-                </div>
-                <span class="text-[11px] font-semibold ${isCurrent ? 'text-slate-300' : 'text-slate-500'}">${pupilCount} Pupils</span>
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-amber-400">${t.id}</span>
+                <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${isSuspended ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                  ${isSuspended ? 'Suspended' : 'Active'}
+                </span>
               </div>
-              <p class="font-display font-bold text-sm mt-2 truncate">${sch.name}</p>
-              <p class="text-[11px] ${isCurrent ? 'text-slate-400' : 'text-slate-500'} truncate">Slug: ?school=${sch.id} • Admin PIN: ${tenantData.profile.pin}</p>
+              <h5 class="font-display font-bold text-sm text-slate-900 mt-1.5 truncate">${tenantData.profile.name}</h5>
+              <p class="text-xs text-slate-500 truncate">${tenantData.profile.address} • ${pupilCount} Pupils</p>
             </div>
-
-            <div class="pt-2.5 border-t ${isCurrent ? 'border-slate-800' : 'border-slate-100'} flex items-center justify-between gap-1.5 text-[11px]">
-              <button onclick="switchActiveSchool('${sch.id}')" class="px-2.5 py-1 rounded-lg font-bold cursor-pointer ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-800'}">
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <button onclick="switchMasterActiveSchool('${t.id}')" class="px-3 py-1.5 rounded-lg ${isCurrent ? 'bg-indigo-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-xs font-bold cursor-pointer">
                 ${isCurrent ? 'Viewing Now' : 'Open Dashboard'}
               </button>
-              <div class="flex items-center gap-1">
-                <button onclick="toggleSchoolStatus('${sch.id}')" title="Toggle Active / Suspended" class="px-2 py-1 rounded-lg font-semibold cursor-pointer ${isSuspended ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleSchoolSubscription('${t.id}')" title="Toggle Active / Suspended" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
                   ${isSuspended ? 'Activate' : 'Suspend'}
                 </button>
-                ${sch.id !== 'wise-focus' ? `
-                  <button onclick="deleteSchoolTenant('${sch.id}')" title="Delete School Tenant" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold cursor-pointer">
+                ${t.id !== DEFAULT_SCHOOL_ID ? `
+                  <button onclick="deleteEnrolledSchool('${t.id}')" title="Remove School" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs cursor-pointer">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
                 ` : ''}
@@ -1872,96 +1771,85 @@
           </div>
         `;
       }).join('');
-
-      openModal('school-switcher-modal');
     }
 
-    function updateMasterAdminPin(e) {
-      e.preventDefault();
+    function switchMasterActiveSchool(schoolId) {
       if (!window.isMasterMode) return;
-      const newPin = document.getElementById('master-pin-setting-input').value.trim();
-      if (newPin.length < 4) {
-        showToast('Master PIN must be at least 4 characters.', 'error');
-        return;
-      }
-      localStorage.setItem(MASTER_PIN_KEY, newPin);
-      showToast('Master Super-Admin PIN updated!');
-    }
-
-    function toggleSchoolStatus(schoolId) {
-      if (!window.isMasterMode) return;
-      const index = getTenantsIndex();
-      const idx = index.findIndex(s => s.id === schoolId);
-      if (idx === -1) return;
-
-      const tenantData = loadTenantState(schoolId);
-      const currentStatus = tenantData.profile.status || index[idx].status || 'Active';
-      const nextStatus = currentStatus === 'Active' ? 'Suspended' : 'Active';
-
-      tenantData.profile.status = nextStatus;
-      index[idx].status = nextStatus;
-      saveTenantsIndex(index);
-      localStorage.setItem(TENANT_DATA_PREFIX + schoolId, JSON.stringify(tenantData));
-
-      if (schoolId === window.currentSchoolId) {
-        window.appState = tenantData;
-      }
+      window.currentSchoolId = schoolId;
+      window.appState = loadTenantState(schoolId);
       if (window.CloudSync && window.CloudSync.isConnected) {
-        window.CloudSync.pushSchoolState(schoolId, tenantData);
+        window.CloudSync.subscribeToSchool(schoolId);
       }
-
-      openSchoolSwitcherModal();
-      showToast(`${tenantData.profile.name} is now ${nextStatus}.`);
+      closeModal('school-switcher-modal');
+      refreshAllViews();
+      showToast(`Switched workspace to ${window.appState.profile.name}`);
     }
 
-    function deleteSchoolTenant(schoolId) {
-      if (!window.isMasterMode || schoolId === 'wise-focus') return;
-      const index = getTenantsIndex().filter(s => s.id !== schoolId);
-      saveTenantsIndex(index);
-      localStorage.removeItem(TENANT_DATA_PREFIX + schoolId);
-      if (window.currentSchoolId === schoolId) {
-        switchActiveSchool('wise-focus', true);
+    function toggleSchoolSubscription(schoolId) {
+      if (!window.isMasterMode) return;
+      const list = getTenantsIndex();
+      const idx = list.findIndex(t => t.id === schoolId);
+      if (idx === -1) return;
+      const state = loadTenantState(schoolId);
+      const nextStatus = (state.profile.status === 'Suspended') ? 'Active' : 'Suspended';
+      state.profile.status = nextStatus;
+      list[idx].status = nextStatus;
+      saveTenantsIndex(list);
+      localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(state));
+      if (window.CloudSync && window.CloudSync.isConnected) {
+        window.CloudSync.pushSchoolState(schoolId, state);
       }
-      openSchoolSwitcherModal();
-      showToast('School tenant removed from portfolio.');
+      if (window.currentSchoolId === schoolId) {
+        window.appState = state;
+      }
+      renderEnrolledSchoolsList();
+      showToast(`${state.profile.name} set to ${nextStatus}`);
+    }
+
+    function deleteEnrolledSchool(schoolId) {
+      if (!window.isMasterMode || schoolId === DEFAULT_SCHOOL_ID) return;
+      const list = getTenantsIndex().filter(t => t.id !== schoolId);
+      saveTenantsIndex(list);
+      localStorage.removeItem(`wfis_tenant_${schoolId}`);
+      if (window.currentSchoolId === schoolId) {
+        switchMasterActiveSchool(DEFAULT_SCHOOL_ID);
+      } else {
+        renderEnrolledSchoolsList();
+      }
+      showToast('Enrolled school tenant removed.');
     }
 
     function autoGenerateSchoolSlug() {
-      const nameVal = document.getElementById('new-sch-name').value.trim();
-      const slug = nameVal.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28);
+      const name = document.getElementById('new-sch-name').value.trim();
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
       document.getElementById('new-sch-slug').value = slug;
-      const initials = nameVal.split(/\s+/).map(w => w[0] || '').join('').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      const initials = name.split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 4);
       if (initials) document.getElementById('new-sch-prefix').value = initials;
     }
 
     function enrollNewSchool(e) {
       e.preventDefault();
-      if (!window.isMasterMode || !window.isGateUnlocked) {
-        showToast('Only the Master Super-Admin can enroll new schools.', 'error');
+      if (!window.isMasterMode) return;
+      const name = document.getElementById('new-sch-name').value.trim();
+      const slug = document.getElementById('new-sch-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!slug) {
+        showToast('Please provide a valid URL slug.', 'error');
         return;
       }
-
-      const name = document.getElementById('new-sch-name').value.trim();
-      let slug = document.getElementById('new-sch-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const list = getTenantsIndex();
+      if (list.some(t => t.id === slug)) {
+        showToast('A school with this URL slug already exists.', 'error');
+        return;
+      }
       const prefix = document.getElementById('new-sch-prefix').value.trim().toUpperCase() || 'SCH';
       const currency = document.getElementById('new-sch-currency').value.trim().toUpperCase() || 'GHS';
       const address = document.getElementById('new-sch-address').value.trim();
       const contact = document.getElementById('new-sch-contact').value.trim();
-      const motto = document.getElementById('new-sch-motto').value.trim() || 'Wisdom, Integrity & Excellence';
+      const motto = document.getElementById('new-sch-motto').value.trim() || 'Excellence & Integrity';
       const pin = document.getElementById('new-sch-pin').value.trim() || '1234';
       const bursarPin = document.getElementById('new-sch-bursar-pin').value.trim() || '2222';
-      const status = document.getElementById('new-sch-status').value || 'Active';
-      const includeSeed = document.getElementById('new-sch-seed').checked;
-
-      if (!slug) slug = 'school-' + Date.now();
-      const index = getTenantsIndex();
-      if (index.some(s => s.id === slug)) {
-        showToast(`Tenant slug "${slug}" already exists. Choose another.`, 'error');
-        return;
-      }
-
-      index.push({ id: slug, name, prefix, address, contact, status });
-      saveTenantsIndex(index);
+      const status = document.getElementById('new-sch-status').value;
+      const seedDemo = document.getElementById('new-sch-seed').checked;
 
       const profile = {
         id: slug,
@@ -1977,53 +1865,55 @@
         bursarPin,
         status
       };
-
-      const initialData = buildSeedDataForSchool(profile, includeSeed);
-      localStorage.setItem(TENANT_DATA_PREFIX + slug, JSON.stringify(initialData));
+      const newState = buildSeedDataForSchool(profile, seedDemo);
+      list.push({ id: slug, name, prefix, address, contact, status });
+      saveTenantsIndex(list);
+      localStorage.setItem(`wfis_tenant_${slug}`, JSON.stringify(newState));
 
       e.target.reset();
       document.getElementById('new-sch-currency').value = 'GHS';
       document.getElementById('new-sch-pin').value = '1234';
       document.getElementById('new-sch-bursar-pin').value = '2222';
 
-      switchActiveSchool(slug, true);
-      if (window.CloudSync && window.CloudSync.isConnected) {
-        window.CloudSync.pushSchoolState(slug, initialData);
-      }
-      showToast(`Enrolled "${name}"! Share its isolated link via Share Staff Links.`);
+      switchMasterActiveSchool(slug);
+      openShareSchoolModal();
     }
 
+    // =========================================================================
+    // SHARE ISOLATED LINKS & FIREBASE MODAL CONTROLS
+    // =========================================================================
     function openShareSchoolModal() {
       const p = window.appState.profile;
       const baseUrl = window.location.origin + window.location.pathname;
       document.getElementById('share-school-title').textContent = p.name;
-      // Note: Isolated links NEVER include ?master=1
-      document.getElementById('share-admin-url').value = `${baseUrl}?school=${p.id}&mode=admin`;
-      document.getElementById('share-bursar-url').value = `${baseUrl}?school=${p.id}&mode=bursar`;
       document.getElementById('share-admin-pin-display').textContent = p.pin || '1234';
       document.getElementById('share-bursar-pin-display').textContent = p.bursarPin || '2222';
+      document.getElementById('share-admin-url').value = `${baseUrl}?school=${encodeURIComponent(p.id)}&mode=admin`;
+      document.getElementById('share-bursar-url').value = `${baseUrl}?school=${encodeURIComponent(p.id)}&mode=bursar`;
       openModal('share-school-modal');
     }
 
     function copyShareUrl(inputId) {
       const input = document.getElementById(inputId);
+      if (!input) return;
       input.select();
-      input.setSelectionRange(0, 99999);
       document.execCommand('copy');
-      showToast('Isolated school link copied to clipboard!');
+      showToast('Direct school link copied to clipboard!');
     }
 
     function sendWhatsAppOnboarding() {
       const p = window.appState.profile;
       const adminUrl = document.getElementById('share-admin-url').value;
       const bursarUrl = document.getElementById('share-bursar-url').value;
-      const msg = `*${p.name.toUpperCase()}*\nDedicated School Registry & Fee Management Portal\n\n*1. Proprietor / Headteacher Link:*\n${adminUrl}\n*Admin PIN:* ${p.pin || '1234'}\n\n*2. Bursar / Accountant Link:*\n${bursarUrl}\n*Bursar PIN:* ${p.bursarPin || '2222'}\n\n_Your school workspace is strictly isolated and private. Bookmark your link for daily use._`;
+      const msg = `*${p.name} — School Registry & Fee Portal*\n\nYour isolated school portal is live:\n\n1. *Headteacher / Admin Link:*\n${adminUrl}\nAdmin PIN: *${p.pin || '1234'}*\n\n2. *Bursar / Fee Desk Link:*\n${bursarUrl}\nBursar PIN: *${p.bursarPin || '2222'}*\n\n_Bookmark these links on your phone or computer._`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
     function openFirebaseConfigModal() {
-      const existing = localStorage.getItem('wfis_saas_firebase_cfg') || '';
-      document.getElementById('firebase-config-input').value = existing;
+      const saved = localStorage.getItem('wfis_saas_firebase_cfg');
+      if (saved) {
+        document.getElementById('firebase-config-input').value = saved;
+      }
       openModal('firebase-config-modal');
     }
 
@@ -2034,13 +1924,18 @@
         return;
       }
       try {
-        // Allow JS object literal or valid JSON
-        const normalized = raw
-          .replace(/const\s+\w+\s*=\s*/, '')
-          .replace(/;$/, '')
-          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-          .replace(/'/g, '"');
-        const cfg = JSON.parse(normalized);
+        let cfg;
+        try {
+          cfg = JSON.parse(raw);
+        } catch (jsonErr) {
+          const cleaned = raw
+            .replace(/const\s+\w+\s*=\s*/, '')
+            .replace(/;$/, '')
+            .replace(/(^|[{,\s])([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*}/g, '}');
+          cfg = JSON.parse(cleaned);
+        }
         if (!cfg.apiKey || !cfg.databaseURL) {
           showToast('Config must include apiKey and databaseURL.', 'error');
           return;
