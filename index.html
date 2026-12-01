@@ -227,6 +227,10 @@
             <i class="fa-solid fa-utensils w-5 text-amber-400"></i>
             <span>Canteen & Feeding Wallet</span>
           </button>
+          <button onclick="switchTab('operations')" id="nav-operations" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-diagram-project w-5 text-sky-400"></i>
+            <span>Expenditure & Approvals</span>
+          </button>
           <button onclick="switchTab('classes')" id="nav-classes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
             <i class="fa-solid fa-chalkboard-user w-5 text-slate-400"></i>
             <span>Classes & Fee Structure</span>
@@ -606,6 +610,114 @@
                   </tr>
                 </thead>
                 <tbody id="canteen-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3C: OPERATIONS, EXPENDITURE & APPROVAL TREE ==================== -->
+        <section id="tab-operations" class="hidden space-y-5">
+          <!-- KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Approved Expenditure</span>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down"></i></span>
+              </div>
+              <p id="ops-kpi-expenses" class="font-display font-extrabold text-2xl text-rose-600 mt-2">GHS 0.00</p>
+              <p class="text-xs text-slate-500 mt-1">Utilities, supplies, payroll &amp; CapEx</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Auxiliary &amp; Events Income</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
+              </div>
+              <p id="ops-kpi-aux-income" class="font-display font-extrabold text-2xl text-emerald-700 mt-2">GHS 0.00</p>
+              <p class="text-xs text-slate-500 mt-1">Excursions, hall rentals &amp; other inflows</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Approval Queue</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-stamp"></i></span>
+              </div>
+              <p id="ops-kpi-pending" class="font-display font-extrabold text-2xl text-amber-700 mt-2">0 Vouchers</p>
+              <p class="text-xs text-slate-500 mt-1">Awaiting Tier 2–4 sign-off</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Approved Fee Waivers</span>
+                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-hand-holding-heart"></i></span>
+              </div>
+              <p id="ops-kpi-waivers" class="font-display font-extrabold text-2xl text-indigo-700 mt-2">GHS 0.00</p>
+              <p class="text-xs text-slate-500 mt-1">Proprietor PIN-verified discounts</p>
+            </div>
+          </div>
+
+          <!-- 4-Tier Approval Chain Strip + Actions -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">Tier 1: Staff Request</span>
+                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
+                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-bold border border-sky-200">Tier 2: Headteacher Verify</span>
+                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold border border-amber-200">Tier 3: Bursar Audit</span>
+                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 font-bold"><i class="fa-solid fa-lock mr-1"></i>Tier 4: Proprietor PIN Sign-Off</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openOpsVoucherModal('Expenditure')" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                  <i class="fa-solid fa-file-circle-plus text-amber-400"></i> Log Expense / Stock Voucher
+                </button>
+                <button onclick="openOpsVoucherModal('Auxiliary Income')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                  <i class="fa-solid fa-sack-dollar"></i> Record Event / Rental Income
+                </button>
+                <button onclick="openOpsVoucherModal('Fee Waiver')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                  <i class="fa-solid fa-percent"></i> Request Fee Waiver
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 border-t border-slate-100">
+              <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                <input type="text" id="ops-search" oninput="renderOperationsTab()" placeholder="Search voucher #, item description, or initiator..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-slate-700" />
+              </div>
+              <select id="ops-module-filter" onchange="renderOperationsTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-700">
+                <option value="ALL">All 5 Operational Modules</option>
+                <option value="1. Facility & Utilities">1. Facility &amp; Utilities</option>
+                <option value="2. Classroom & Sickbay">2. Classroom &amp; Sickbay Supplies</option>
+                <option value="3. Staff & Daily Costs">3. Staff Payroll &amp; Daily Costs</option>
+                <option value="4. Capital, Stock & Petty Cash">4. Capital, Stock &amp; Petty Cash</option>
+                <option value="5. Events & Adjustments">5. Events, Rentals &amp; Fee Waivers</option>
+              </select>
+              <select id="ops-status-filter" onchange="renderOperationsTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-700">
+                <option value="ALL">All Approval Stages</option>
+                <option value="Pending Tier 2 (Headteacher)">Pending Tier 2 (Headteacher)</option>
+                <option value="Verified (Awaiting Bursar / Proprietor)">Verified (Awaiting Sign-Off)</option>
+                <option value="Approved & Posted">Approved &amp; Posted</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Vouchers & Approval Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                    <th class="py-3.5 px-4">Voucher # &amp; Date</th>
+                    <th class="py-3.5 px-4">Module &amp; Entry Type</th>
+                    <th class="py-3.5 px-4">Description &amp; Initiator</th>
+                    <th class="py-3.5 px-4 text-right">Amount</th>
+                    <th class="py-3.5 px-4 text-center">Approval Stage</th>
+                    <th class="py-3.5 px-4 text-right">Governance Action</th>
+                  </tr>
+                </thead>
+                <tbody id="ops-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -1451,6 +1563,97 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 7: SUBMIT OPERATIONS / EXPENDITURE / WAIVER VOUCHER ==================== -->
+  <div id="ops-voucher-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-file-signature text-amber-400"></i>
+          <div>
+            <h3 id="ops-modal-title" class="font-display font-bold text-base">New Operations &amp; Expenditure Voucher</h3>
+            <p class="text-xs text-slate-400">Tier 1 Initiation • Routed through 4-tier governance tree</p>
+          </div>
+        </div>
+        <button onclick="closeModal('ops-voucher-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitOpsVoucher(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Voucher Entry Type *</label>
+            <select id="ops-type" onchange="onOpsTypeChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-800">
+              <option value="Expenditure">Expenditure / Petty Cash / Stock</option>
+              <option value="Auxiliary Income">Auxiliary / Event / Rental Income</option>
+              <option value="Fee Waiver">Student Fee Waiver / Discount</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Operational Module *</label>
+            <select id="ops-module" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-800">
+              <option value="1. Facility & Utilities">1. Facility &amp; Utilities</option>
+              <option value="2. Classroom & Sickbay">2. Classroom &amp; Sickbay Supplies</option>
+              <option value="3. Staff & Daily Costs">3. Staff Payroll &amp; Daily Costs</option>
+              <option value="4. Capital, Stock & Petty Cash">4. Capital, Stock &amp; Petty Cash</option>
+              <option value="5. Events & Adjustments">5. Events, Rentals &amp; Adjustments</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Student Selector (Shown only for Fee Waiver) -->
+        <div id="ops-student-box" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Select Student Receiving Fee Waiver *</label>
+          <select id="ops-student-id" class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 text-sm bg-indigo-50/40 focus:outline-none focus:border-indigo-600"></select>
+          <p class="text-[11px] text-indigo-700 mt-1"><i class="fa-solid fa-lock mr-1"></i>Waivers reduce student balance only after Proprietor Admin PIN approval.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Initiating Staff Role *</label>
+            <select id="ops-initiator" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-800">
+              <option value="Bursar / Accounts Desk">Bursar / Accounts Desk</option>
+              <option value="Estate Officer">Estate Officer</option>
+              <option value="Storekeeper">Storekeeper</option>
+              <option value="School Nurse">School Nurse</option>
+              <option value="Headteacher / Admin">Headteacher / Admin</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount *</label>
+            <input type="number" step="0.01" min="0.01" id="ops-amount" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-slate-800" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Voucher Date *</label>
+            <input type="date" id="ops-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Required Final Sign-Off Tier</label>
+            <select id="ops-required-tier" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-slate-50 text-slate-800 focus:outline-none focus:border-slate-800">
+              <option value="Tier 3 (Bursar Routine)">Tier 3: Bursar Routine Limit</option>
+              <option value="Tier 4 (Proprietor PIN)">Tier 4: Proprietor Admin PIN</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Description, Vendor / Receipt Ref &amp; Justification *</label>
+          <textarea id="ops-desc" rows="2" required placeholder="e.g. ECG Prepaid top-up for main block, Sickbay first-aid restock, or Scholarship discount..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800"></textarea>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('ops-voucher-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-paper-plane mr-1 text-amber-400"></i> Submit to Approval Queue
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -1564,7 +1767,8 @@
               classes: remoteData.classes || getDefaultClasses(),
               students: remoteData.students || [],
               payments: remoteData.payments || [],
-              canteenHolidays: remoteData.canteenHolidays || []
+              canteenHolidays: remoteData.canteenHolidays || [],
+              operationsVouchers: remoteData.operationsVouchers || []
             };
             localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(window.appState));
 
@@ -1721,12 +1925,13 @@
         showToast('Access restricted: Bursar role cannot view School Profile & PINs.', 'error');
         return;
       }
-      const tabs = ['dashboard', 'students', 'fees', 'canteen', 'classes', 'exports', 'settings'];
+      const tabs = ['dashboard', 'students', 'fees', 'canteen', 'operations', 'classes', 'exports', 'settings'];
       const titles = {
         dashboard: ['Executive Dashboard', 'Real-time school enrollment metrics, fee collections & financial health'],
         students: ['Master Student Registry', 'Complete pupil biodata, guardian contacts & termly fee balances'],
         fees: ['Fee Ledger & Receipts', 'Record tuition payments & print official school receipts'],
         canteen: ['Canteen & Feeding Wallet', 'Daily/Weekly/Monthly feeding plans, holiday skips & Friday arrears reminders'],
+        operations: ['Expenditure, Inventory & Approval Tree', '4-tier governance workflow for utilities, supplies, payroll, petty cash & fee waivers'],
         classes: ['Classes & Fee Structure', 'Manage academic grades, termly fee rates & form teachers'],
         exports: ['Excel Exports & Backup', 'Download multi-sheet .xlsx workbooks, CSVs & JSON backups'],
         settings: ['School Profile & PINs', 'Configure school branding, ID prefixes & Admin/Bursar PINs']
@@ -1752,6 +1957,7 @@
 
       if (tabName === 'settings') populateSettingsForm();
       if (tabName === 'canteen') renderCanteenTab();
+      if (tabName === 'operations') renderOperationsTab();
       if (window.innerWidth < 1024) {
         document.getElementById('sidebar').classList.add('-translate-x-full');
         document.getElementById('sidebar-backdrop').classList.add('hidden');
@@ -1783,7 +1989,7 @@
     function buildSeedDataForSchool(profile, withSampleStudents = true) {
       const classes = getDefaultClasses();
       if (!withSampleStudents) {
-        return { profile, classes, students: [], payments: [], canteenHolidays: [] };
+        return { profile, classes, students: [], payments: [], canteenHolidays: [], operationsVouchers: [] };
       }
       const pfx = (profile.prefix || 'WFIS').toUpperCase();
       const yr = new Date().getFullYear();
@@ -1802,7 +2008,13 @@
         { receiptNo: `REC-${yr}-1004`, date: `${yr}-09-05`, studentId: students[4].id, studentName: students[4].name, className: students[4].className, amount: 1200, category: 'Tuition Fee', method: 'Telecel Cash', note: 'Part Fee Deposit' },
         { receiptNo: `REC-${yr}-1005`, date: `${yr}-09-06`, studentId: students[5].id, studentName: students[5].name, className: students[5].className, amount: 1450, category: 'Tuition Fee', method: 'MTN MoMo', note: 'Full Admission & Tuition' }
       ];
-      return { profile, classes, students, payments, canteenHolidays: [] };
+      const operationsVouchers = [
+        { voucherNo: `VCH-${yr}-001`, date: `${yr}-09-03`, type: 'Expenditure', module: '1. Facility & Utilities', initiator: 'Estate Officer', description: 'ECG Prepaid Electricity & Ghana Water Utility Top-Up', amount: 850, requiredTier: 'Tier 3 (Bursar Routine)', status: 'Approved & Posted', approvedBy: 'Bursar / Accounts Desk' },
+        { voucherNo: `VCH-${yr}-002`, date: `${yr}-09-04`, type: 'Expenditure', module: '2. Classroom & Sickbay', initiator: 'School Nurse', description: 'Sickbay First-Aid Kits, Bandages & Thermometer Restock', amount: 420, requiredTier: 'Tier 3 (Bursar Routine)', status: 'Verified (Awaiting Bursar / Proprietor)', approvedBy: '' },
+        { voucherNo: `VCH-${yr}-003`, date: `${yr}-09-05`, type: 'Expenditure', module: '3. Staff & Daily Costs', initiator: 'Bursar / Accounts Desk', description: 'Monthly Staff Payroll & SSNIT Contribution Batch', amount: 14500, requiredTier: 'Tier 4 (Proprietor PIN)', status: 'Pending Tier 2 (Headteacher)', approvedBy: '' },
+        { voucherNo: `VCH-${yr}-004`, date: `${yr}-09-06`, type: 'Auxiliary Income', module: '5. Events & Adjustments', initiator: 'Bursar / Accounts Desk', description: 'Weekend PTA Hall Rental & Science Excursion Levy', amount: 1200, requiredTier: 'Tier 3 (Bursar Routine)', status: 'Approved & Posted', approvedBy: 'Bursar / Accounts Desk' }
+      ];
+      return { profile, classes, students, payments, canteenHolidays: [], operationsVouchers };
     }
 
     function getTenantsIndex() {
@@ -1839,6 +2051,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.profile) {
             if (!Array.isArray(parsed.canteenHolidays)) parsed.canteenHolidays = [];
+            if (!Array.isArray(parsed.operationsVouchers)) parsed.operationsVouchers = [];
             return parsed;
           }
         } catch (e) {}
@@ -3305,6 +3518,20 @@
         }));
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(classRows), 'Classes & Teachers');
 
+        const opsRows = (window.appState.operationsVouchers || []).map(v => ({
+          'Voucher Number': v.voucherNo,
+          'Date': v.date,
+          'Type': v.type,
+          'Operational Module': v.module,
+          'Initiator Role': v.initiator,
+          'Description': v.description,
+          [`Amount (${currency})`]: Number(v.amount),
+          'Required Authority': v.requiredTier,
+          'Approval Status': v.status,
+          'Final Approver': v.approvedBy || '-'
+        }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(opsRows), 'Operations & Approvals');
+
         const safeSlug = p.id.replace(/[^a-z0-9-]/gi, '_');
         XLSX.writeFile(wb, `${safeSlug}_Registry_${new Date().toISOString().split('T')[0]}.xlsx`);
         showToast('Multi-sheet Excel workbook exported!');
@@ -3354,6 +3581,7 @@
             window.appState.payments = parsed.payments;
             if (Array.isArray(parsed.classes)) window.appState.classes = parsed.classes;
             if (Array.isArray(parsed.canteenHolidays)) window.appState.canteenHolidays = parsed.canteenHolidays;
+            if (Array.isArray(parsed.operationsVouchers)) window.appState.operationsVouchers = parsed.operationsVouchers;
             persistSchoolState();
             showToast('School records restored from JSON!');
           } else {
@@ -3376,6 +3604,7 @@
             window.appState.students = seeded.students;
             window.appState.payments = seeded.payments;
             window.appState.canteenHolidays = [];
+            window.appState.operationsVouchers = seeded.operationsVouchers || [];
             persistSchoolState();
             showToast('Sample student records loaded!');
           }
@@ -3388,11 +3617,277 @@
             window.appState.students = [];
             window.appState.payments = [];
             window.appState.canteenHolidays = [];
+            window.appState.operationsVouchers = [];
             persistSchoolState();
             showToast('All student and fee records cleared.');
           }
         );
       }
+    }
+
+    // =========================================================================
+    // OPERATIONS, EXPENDITURE, INVENTORY & 4-TIER APPROVAL WORKFLOW
+    // =========================================================================
+    function getOperationsVouchers() {
+      if (!Array.isArray(window.appState.operationsVouchers)) {
+        window.appState.operationsVouchers = [];
+      }
+      return window.appState.operationsVouchers;
+    }
+
+    function openOpsVoucherModal(defaultType = 'Expenditure') {
+      document.getElementById('ops-type').value = defaultType;
+      document.getElementById('ops-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('ops-amount').value = '';
+      document.getElementById('ops-desc').value = '';
+
+      const stuSelect = document.getElementById('ops-student-id');
+      stuSelect.innerHTML = window.appState.students.map(s => {
+        const st = getFeeStatus(s);
+        return `<option value="${s.id}">${s.name} (${s.className}) — Due: ${cur()} ${formatMoney(st.balance)}</option>`;
+      }).join('');
+
+      onOpsTypeChange();
+      openModal('ops-voucher-modal');
+    }
+
+    function onOpsTypeChange() {
+      const type = document.getElementById('ops-type').value;
+      const stuBox = document.getElementById('ops-student-box');
+      const moduleSelect = document.getElementById('ops-module');
+      const tierSelect = document.getElementById('ops-required-tier');
+
+      stuBox.classList.toggle('hidden', type !== 'Fee Waiver');
+
+      if (type === 'Fee Waiver') {
+        moduleSelect.value = '5. Events & Adjustments';
+        tierSelect.value = 'Tier 4 (Proprietor PIN)';
+      } else if (type === 'Auxiliary Income') {
+        moduleSelect.value = '5. Events & Adjustments';
+        tierSelect.value = 'Tier 3 (Bursar Routine)';
+      } else {
+        tierSelect.value = 'Tier 3 (Bursar Routine)';
+      }
+    }
+
+    function submitOpsVoucher(e) {
+      e.preventDefault();
+      const type = document.getElementById('ops-type').value;
+      const module = document.getElementById('ops-module').value;
+      const initiator = document.getElementById('ops-initiator').value;
+      const amount = parseFloat(document.getElementById('ops-amount').value) || 0;
+      const date = document.getElementById('ops-date').value;
+      let requiredTier = document.getElementById('ops-required-tier').value;
+      const description = document.getElementById('ops-desc').value.trim();
+
+      if (amount <= 0) return;
+
+      // Enforce Tier 4 Proprietor PIN automatically for Payroll or Fee Waivers
+      if (module === '3. Staff & Daily Costs' || type === 'Fee Waiver') {
+        requiredTier = 'Tier 4 (Proprietor PIN)';
+      }
+
+      let studentId = '';
+      let studentName = '';
+      if (type === 'Fee Waiver') {
+        studentId = document.getElementById('ops-student-id').value;
+        const stu = window.appState.students.find(s => s.id === studentId);
+        if (!stu) {
+          showToast('Please select a valid student for the fee waiver.', 'error');
+          return;
+        }
+        studentName = stu.name;
+      }
+
+      const list = getOperationsVouchers();
+      const yr = new Date().getFullYear();
+      const voucherNo = `VCH-${yr}-${String(list.length + 1).padStart(3, '0')}`;
+
+      list.push({
+        voucherNo,
+        date,
+        type,
+        module,
+        initiator,
+        studentId,
+        studentName,
+        description: type === 'Fee Waiver' ? `Fee Waiver for ${studentName} (${studentId}): ${description}` : description,
+        amount,
+        requiredTier,
+        status: 'Pending Tier 2 (Headteacher)',
+        approvedBy: ''
+      });
+
+      closeModal('ops-voucher-modal');
+      persistSchoolState();
+      showToast(`Voucher ${voucherNo} submitted to Approval Tree!`);
+    }
+
+    function advanceVoucherStage(voucherNo, action) {
+      const list = getOperationsVouchers();
+      const v = list.find(item => item.voucherNo === voucherNo);
+      if (!v) return;
+
+      const isBursar = !window.isMasterMode && window.appMode === 'bursar';
+
+      if (action === 'reject') {
+        if (isBursar && v.requiredTier === 'Tier 4 (Proprietor PIN)') {
+          showToast('Only School Admin / Proprietor can reject Tier 4 vouchers.', 'error');
+          return;
+        }
+        v.status = 'Rejected';
+        v.approvedBy = isBursar ? 'Rejected by Bursar' : 'Rejected by Admin';
+        persistSchoolState();
+        showToast(`Voucher ${voucherNo} marked as Rejected.`);
+        return;
+      }
+
+      if (action === 'verify_tier2') {
+        if (isBursar) {
+          showToast('Segregation of Duties: Headteacher / Admin must verify Tier 2 operational need.', 'error');
+          return;
+        }
+        v.status = 'Verified (Awaiting Bursar / Proprietor)';
+        persistSchoolState();
+        showToast(`Tier 2 Verified: ${voucherNo} routed for financial sign-off.`);
+        return;
+      }
+
+      if (action === 'approve_final') {
+        const finalizeApproval = (approverLabel) => {
+          v.status = 'Approved & Posted';
+          v.approvedBy = approverLabel;
+
+          // If Fee Waiver, deduct approved waiver amount from student's termly bill
+          if (v.type === 'Fee Waiver' && v.studentId) {
+            const stu = window.appState.students.find(s => s.id === v.studentId);
+            if (stu) {
+              stu.feeDue = Math.max(0, (Number(stu.feeDue) || 0) - Number(v.amount));
+            }
+          }
+
+          persistSchoolState();
+          showToast(`Voucher ${voucherNo} Approved & Posted to Ledger!`);
+        };
+
+        if (v.requiredTier === 'Tier 4 (Proprietor PIN)') {
+          if (isBursar) {
+            showToast('Locked: Tier 4 items (Payroll, CapEx, Fee Waivers) require School Admin / Proprietor login.', 'error');
+            return;
+          }
+          requestProtectedConfirmation(
+            `Proprietor Final Sign-Off (${v.voucherNo})`,
+            `Authorize ${v.type} of ${cur()} ${formatMoney(v.amount)} under ${v.module}?`,
+            () => finalizeApproval('Proprietor / Admin (PIN Verified)')
+          );
+        } else {
+          finalizeApproval(isBursar ? 'Bursar / Accounts Officer' : 'School Admin / Proprietor');
+        }
+      }
+    }
+
+    function renderOperationsTab() {
+      const tbody = document.getElementById('ops-table-body');
+      if (!tbody) return;
+      const currency = cur();
+      const vouchers = getOperationsVouchers();
+      const isBursar = !window.isMasterMode && window.appMode === 'bursar';
+
+      let totalExpenses = 0;
+      let totalAuxIncome = 0;
+      let pendingCount = 0;
+      let totalWaivers = 0;
+
+      vouchers.forEach(v => {
+        if (v.status === 'Approved & Posted') {
+          if (v.type === 'Expenditure') totalExpenses += Number(v.amount) || 0;
+          else if (v.type === 'Auxiliary Income') totalAuxIncome += Number(v.amount) || 0;
+          else if (v.type === 'Fee Waiver') totalWaivers += Number(v.amount) || 0;
+        } else if (v.status !== 'Rejected') {
+          pendingCount++;
+        }
+      });
+
+      document.getElementById('ops-kpi-expenses').textContent = `${currency} ${formatMoney(totalExpenses)}`;
+      document.getElementById('ops-kpi-aux-income').textContent = `${currency} ${formatMoney(totalAuxIncome)}`;
+      document.getElementById('ops-kpi-pending').textContent = `${pendingCount} Voucher${pendingCount === 1 ? '' : 's'}`;
+      document.getElementById('ops-kpi-waivers').textContent = `${currency} ${formatMoney(totalWaivers)}`;
+
+      const search = (document.getElementById('ops-search').value || '').trim().toLowerCase();
+      const modFilter = document.getElementById('ops-module-filter').value;
+      const statusFilter = document.getElementById('ops-status-filter').value;
+
+      const filtered = [...vouchers].reverse().filter(v => {
+        const matchesSearch =
+          v.voucherNo.toLowerCase().includes(search) ||
+          v.description.toLowerCase().includes(search) ||
+          v.initiator.toLowerCase().includes(search);
+        const matchesMod = modFilter === 'ALL' || v.module === modFilter;
+        const matchesStatus = statusFilter === 'ALL' || v.status === statusFilter;
+        return matchesSearch && matchesMod && matchesStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">No operations or expenditure vouchers match your filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(v => {
+        const typeColor = v.type === 'Auxiliary Income'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : v.type === 'Fee Waiver'
+            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+            : 'bg-rose-50 text-rose-700 border-rose-200';
+
+        let stageBadge = 'bg-amber-50 text-amber-800 border-amber-200';
+        if (v.status === 'Approved & Posted') stageBadge = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        else if (v.status === 'Rejected') stageBadge = 'bg-rose-50 text-rose-700 border-rose-200';
+        else if (v.status.startsWith('Verified')) stageBadge = 'bg-sky-50 text-sky-800 border-sky-200';
+
+        let actionsHTML = '';
+        if (v.status === 'Pending Tier 2 (Headteacher)') {
+          actionsHTML = isBursar
+            ? `<span class="text-[11px] font-semibold text-slate-400 italic">Awaiting Headteacher</span>`
+            : `<button onclick="advanceVoucherStage('${v.voucherNo}', 'verify_tier2')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer">Verify (Tier 2)</button>
+               <button onclick="advanceVoucherStage('${v.voucherNo}', 'reject')" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold cursor-pointer">Reject</button>`;
+        } else if (v.status === 'Verified (Awaiting Bursar / Proprietor)') {
+          const needsProp = v.requiredTier === 'Tier 4 (Proprietor PIN)';
+          if (needsProp && isBursar) {
+            actionsHTML = `<span class="text-[11px] font-bold text-amber-700"><i class="fa-solid fa-lock mr-1"></i>Needs Proprietor PIN</span>`;
+          } else {
+            actionsHTML = `<button onclick="advanceVoucherStage('${v.voucherNo}', 'approve_final')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer">${needsProp ? 'Approve (Admin PIN)' : 'Approve & Disburse'}</button>
+                           <button onclick="advanceVoucherStage('${v.voucherNo}', 'reject')" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold cursor-pointer">Reject</button>`;
+          }
+        } else {
+          actionsHTML = `<span class="text-[11px] font-semibold text-slate-500">${v.approvedBy || v.status}</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="font-mono text-xs font-bold text-slate-900 block">${v.voucherNo}</span>
+              <span class="text-[11px] text-slate-400">${v.date}</span>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${typeColor} mb-1">${v.type}</span>
+              <p class="font-bold text-xs text-slate-800">${v.module}</p>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">
+              <p class="text-xs font-semibold text-slate-800">${v.description}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Initiated by: <strong>${v.initiator}</strong> • ${v.requiredTier}</p>
+            </td>
+            <td class="py-3.5 px-4 text-right font-extrabold text-xs whitespace-nowrap ${v.type === 'Auxiliary Income' ? 'text-emerald-700' : 'text-slate-900'}">
+              ${v.type === 'Auxiliary Income' ? '+' : '-'}${currency} ${formatMoney(v.amount)}
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${stageBadge}">${v.status}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">${actionsHTML}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     // =========================================================================
@@ -3405,6 +3900,7 @@
       renderStudentsTable();
       renderFeeLedger();
       renderCanteenTab();
+      renderOperationsTab();
       renderClassesDirectory();
     }
 
