@@ -6,7 +6,7 @@
   <title>School Registry & Fee Management Portal | Multi-Tenant SaaS</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS for One-Click Excel (.xlsx) Export -->
+  <!-- SheetJS for One-Click Excel (.xlsx) Export & Smart Import -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -133,367 +133,308 @@
           <i class="fa-solid fa-unlock-keyhole text-amber-400"></i>
           <span id="gate-submit-text">Unlock Portal</span>
         </button>
+
+        <div id="gate-master-switch-box" class="hidden pt-2 border-t border-slate-100 text-center">
+          <button type="button" onclick="enterMasterGateMode()" class="text-xs font-bold text-indigo-700 hover:text-indigo-900 inline-flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-crown text-amber-500"></i> Switch to Super-Admin Master Console
+          </button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Main App Shell -->
-  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row hidden">
-
-    <!-- Mobile Header -->
-    <header class="lg:hidden bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between shadow-md sticky top-0 z-30">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-extrabold text-lg shrink-0">
-          <i class="fa-solid fa-graduation-cap"></i>
-        </div>
-        <div class="min-w-0">
-          <h1 id="mobile-school-name" class="font-display font-bold text-sm tracking-wide leading-tight truncate">WISE FOCUS</h1>
-          <p id="mobile-school-sub" class="text-[11px] text-amber-400 font-medium truncate">International School</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button id="mobile-master-btn" onclick="openSchoolSwitcherModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">
-          <i class="fa-solid fa-crown"></i>
-        </button>
-        <button onclick="lockCurrentSession()" title="Lock Session" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer">
-          <i class="fa-solid fa-lock"></i>
-        </button>
-        <button onclick="toggleMobileSidebar()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
-          <i class="fa-solid fa-bars text-lg"></i>
-        </button>
-      </div>
-    </header>
-
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
     <!-- Mobile Sidebar Backdrop -->
-    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 z-30 hidden lg:hidden"></div>
 
-    <!-- Sidebar Navigation -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-900 text-slate-200 flex flex-col justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl shrink-0">
-      <div class="overflow-y-auto">
-        <!-- Active School Brand & Access Tier Badge -->
-        <div class="p-5 border-b border-slate-800">
-          <div class="flex items-start gap-3">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shrink-0">
-              <i class="fa-solid fa-graduation-cap text-xl"></i>
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-950 text-slate-300 flex flex-col justify-between border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Brand Header -->
+        <div class="flex items-start justify-between gap-2 pb-4 border-b border-slate-800/80">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span id="sidebar-mode-badge" class="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-400 border border-amber-400/30 text-[10px] font-extrabold uppercase tracking-wider">School Admin</span>
+              <span id="sidebar-school-slug" class="font-mono text-[10px] text-slate-500 truncate">wise-focus</span>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1">
-                <span id="sidebar-school-slug" class="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full truncate">wise-focus</span>
-                <button onclick="lockCurrentSession()" title="Lock Screen" class="text-[11px] text-slate-400 hover:text-rose-400 font-semibold transition cursor-pointer shrink-0">
-                  <i class="fa-solid fa-lock mr-0.5"></i> Lock
-                </button>
-              </div>
-              <h1 id="sidebar-school-name" class="font-display font-extrabold text-sm text-white leading-snug tracking-tight mt-1.5 line-clamp-2">Wise Focus International School</h1>
-            </div>
+            <h1 id="sidebar-school-name" class="font-display font-extrabold text-base text-white leading-snug truncate">Wise Focus International School</h1>
+            <p id="sidebar-motto" class="text-[11px] text-slate-400 italic truncate mt-0.5">"Wisdom, Integrity & Excellence"</p>
           </div>
-
-          <!-- Academic Period & Isolation / Master Status -->
-          <div class="mt-4 pt-3 border-t border-slate-800/90 space-y-2.5">
-            <div class="flex items-center justify-between text-[11px] text-slate-400">
-              <span id="sidebar-term-badge"><i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>2026/2027 • Term 1</span>
-              <span id="sidebar-mode-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold uppercase text-[10px]">Admin</span>
-            </div>
-
-            <!-- Isolated School Security Indicator -->
-            <div id="isolated-tenant-badge" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 border border-slate-700/80 text-[11px] font-semibold text-emerald-400 flex items-center justify-between">
-              <span><i class="fa-solid fa-shield-halved mr-1.5"></i> Isolated School Tenant</span>
-              <i class="fa-solid fa-lock text-slate-400"></i>
-            </div>
-
-            <!-- Super-Admin Master Console Button -->
-            <button id="master-portfolio-btn" onclick="openSchoolSwitcherModal()" class="hidden w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 border border-indigo-400/30 text-xs font-bold text-white flex items-center justify-between shadow-md transition cursor-pointer">
-              <span><i class="fa-solid fa-crown text-amber-300 mr-1.5"></i> Master School Portfolio</span>
-              <span id="sidebar-tenant-count" class="px-2 py-0.5 rounded-md bg-slate-950/60 text-amber-300 text-[10px] font-mono">1</span>
-            </button>
-          </div>
+          <button onclick="lockCurrentSession()" title="Lock Portal Screen" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-amber-400 border border-slate-800 transition cursor-pointer shrink-0">
+            <i class="fa-solid fa-lock text-xs"></i>
+          </button>
         </div>
 
-        <!-- Navigation Links -->
-        <nav class="p-4 space-y-1">
-          <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">School Operations</p>
-          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-slate-800 text-white shadow-sm border border-slate-700/60">
-            <i class="fa-solid fa-chart-pie w-5 text-amber-400"></i>
-            <span>Executive Dashboard</span>
-          </button>
-          <button onclick="switchTab('students')" id="nav-students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-user-graduate w-5 text-slate-400"></i>
-            <span>Master Student Registry</span>
-          </button>
-          <button onclick="switchTab('fees')" id="nav-fees" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-file-invoice-dollar w-5 text-slate-400"></i>
-            <span>Fee Ledger & Receipts</span>
-          </button>
-          <button onclick="switchTab('canteen')" id="nav-canteen" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-utensils w-5 text-amber-400"></i>
-            <span>Canteen & Feeding Wallet</span>
-          </button>
-          <button onclick="switchTab('operations')" id="nav-operations" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-diagram-project w-5 text-sky-400"></i>
-            <span>Expenditure & Approvals</span>
-          </button>
-          <button onclick="switchTab('classes')" id="nav-classes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-chalkboard-user w-5 text-slate-400"></i>
-            <span>Classes & Fee Structure</span>
-          </button>
+        <!-- Term Badge -->
+        <div id="sidebar-term-badge" class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200">
+          <i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>2026/2027 • Term 1
+        </div>
 
-          <p class="px-3 pt-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Administration & Cloud</p>
-          <button onclick="switchTab('exports')" id="nav-exports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-file-excel w-5 text-emerald-400"></i>
-            <span>Excel Exports & Backup</span>
+        <!-- Quick Primary Action -->
+        <button onclick="openPaymentModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
+          <i class="fa-solid fa-circle-plus"></i> Record Fee Payment
+        </button>
+
+        <!-- Navigation Menu -->
+        <nav class="space-y-1">
+          <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-slate-800 text-white shadow-sm border border-slate-700/60">
+            <i class="fa-solid fa-chart-pie w-4 text-amber-400"></i> Executive Dashboard
           </button>
-          <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
-            <i class="fa-solid fa-sliders w-5 text-amber-400"></i>
-            <span>School Profile & PINs</span>
+          <button id="nav-students" onclick="switchTab('students')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-user-graduate w-4 text-sky-400"></i> Master Student Registry
+          </button>
+          <button id="nav-fees" onclick="switchTab('fees')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-receipt w-4 text-emerald-400"></i> Fee Ledger & Receipts
+          </button>
+          <button id="nav-canteen" onclick="switchTab('canteen')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-utensils w-4 text-amber-400"></i> Canteen & Feeding Wallet
+          </button>
+          <button id="nav-operations" onclick="switchTab('operations')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-file-signature w-4 text-rose-400"></i> Expenditure & Approvals
+          </button>
+          <button id="nav-classes" onclick="switchTab('classes')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-chalkboard-user w-4 text-indigo-400"></i> Classes & Fee Structure
+          </button>
+          <button id="nav-exports" onclick="switchTab('exports')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-file-excel w-4 text-teal-400"></i> Excel Exports & Import
+          </button>
+          <button id="nav-settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition-all">
+            <i class="fa-solid fa-sliders w-4 text-slate-400"></i> School Profile & PINs
           </button>
         </nav>
       </div>
 
-      <!-- Bottom Quick Action -->
-      <div class="p-4 border-t border-slate-800 space-y-2.5 bg-slate-950/40">
-        <button onclick="openPaymentModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
-          <i class="fa-solid fa-plus-circle"></i> Record Fee Payment
+      <!-- Sidebar Footer: Tenant / Super-Admin Switcher -->
+      <div class="p-4 border-t border-slate-800/80 space-y-2 bg-slate-950">
+        <!-- Isolated School Security Indicator -->
+        <div id="isolated-tenant-badge" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 border border-slate-700/80 text-[11px] font-semibold text-emerald-400 flex items-center justify-between">
+          <span><i class="fa-solid fa-shield-halved mr-1.5"></i> Isolated School Tenant</span>
+          <button onclick="enterMasterGateMode()" title="Unlock Super-Admin Master Console" class="text-[10px] font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer">
+            Super Admin
+          </button>
+        </div>
+
+        <!-- Super-Admin Master Console Button -->
+        <button id="master-portfolio-btn" onclick="openSchoolSwitcherModal()" class="hidden w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 border border-indigo-400/30 text-xs font-bold text-white flex items-center justify-between shadow-md transition cursor-pointer">
+          <span><i class="fa-solid fa-crown text-amber-300 mr-1.5"></i> Master School Portfolio</span>
+          <span id="sidebar-tenant-count" class="px-2 py-0.5 rounded-md bg-slate-950/60 text-amber-300 text-[10px] font-mono">1</span>
         </button>
-        <p id="sidebar-motto" class="text-center text-[11px] text-slate-400 italic truncate">"Wisdom, Integrity & Excellence"</p>
       </div>
     </aside>
 
-    <!-- Main Workspace Area -->
-    <main class="flex-1 flex flex-col min-w-0">
-
-      <!-- Super-Admin Master Portfolio Top Banner -->
-      <div id="super-admin-top-banner" class="hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 text-white px-6 py-2.5 border-b border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider">
-            <i class="fa-solid fa-crown mr-1"></i> Super Admin • Master Access
-          </span>
-          <span class="text-slate-300 hidden sm:inline">Viewing Tenant: <strong id="master-banner-school-name" class="text-white">Wise Focus International School</strong></span>
-        </div>
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Super-Admin Top Banner -->
+      <div id="super-admin-top-banner" class="hidden bg-indigo-950 text-indigo-100 px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-indigo-800">
         <div class="flex items-center gap-2">
-          <button onclick="openSchoolSwitcherModal()" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-solid fa-building-columns"></i> Switch / Enroll Schools (<span id="master-banner-count">1</span>)
-          </button>
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase">Super-Admin Mode</span>
+          <span>Managing <strong id="master-banner-school-name" class="text-white">Wise Focus International School</strong> (<span id="master-banner-count">1</span> enrolled school(s))</span>
         </div>
+        <button onclick="openSchoolSwitcherModal()" class="underline font-bold text-amber-300 hover:text-amber-200 cursor-pointer">
+          Switch or Onboard School &rarr;
+        </button>
       </div>
 
-      <!-- Top Bar with Cloud Sync Status & Share School Link -->
-      <div class="bg-white border-b border-slate-200 px-6 py-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 sticky top-0 z-20">
-        <div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <h2 id="page-title" class="font-display font-bold text-lg sm:text-xl text-slate-900">Executive Dashboard</h2>
-            <span id="topbar-access-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
-              <i class="fa-solid fa-lock text-amber-600"></i> Isolated Tenant Locked
-            </span>
-            <button onclick="openFirebaseConfigModal()" id="cloud-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">
-              <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span id="cloud-status-text">Local Mode (Offline Ready)</span>
-            </button>
+      <!-- Mobile Header -->
+      <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar()" class="p-2 rounded-lg bg-slate-800 text-slate-200">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="mobile-school-name" class="font-display font-bold text-sm truncate">Wise Focus International School</h2>
+            <p id="mobile-school-sub" class="text-[11px] text-slate-400 truncate">2026/2027 • Term 1</p>
           </div>
+        </div>
+        <button id="mobile-master-btn" onclick="openSchoolSwitcherModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-indigo-600 text-xs font-bold">
+          <i class="fa-solid fa-crown text-amber-300"></i>
+        </button>
+      </header>
+
+      <!-- Desktop Top Bar -->
+      <header class="bg-white border-b border-slate-200/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-10">
+        <div>
+          <h2 id="page-title" class="font-display font-extrabold text-xl text-slate-900">Executive Dashboard</h2>
           <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Real-time school enrollment metrics, fee collections & financial health</p>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="topbar-share-btn" onclick="openShareSchoolModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Copy direct link or send WhatsApp invite to school head/bursar">
-            <i class="fa-solid fa-share-nodes text-amber-600"></i> Share Staff Links
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="topbar-access-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+            <i class="fa-solid fa-lock text-emerald-600"></i> Isolated Tenant
+          </span>
+          <button id="cloud-status-pill" onclick="openFirebaseConfigModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="cloud-status-text">Connecting Cloud...</span>
           </button>
-          <button onclick="exportMasterExcel()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
-            <i class="fa-solid fa-file-excel"></i> Export Excel
+          <button id="topbar-share-btn" onclick="openShareSchoolModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-share-nodes text-indigo-600"></i> Staff Login Links
           </button>
-          <button onclick="openStudentModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
-            <i class="fa-solid fa-user-plus text-amber-400"></i> Enroll Student
+          <button onclick="exportMasterExcel()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+            <i class="fa-solid fa-file-excel text-emerald-400"></i> Export Excel
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Dynamic Content Container -->
-      <div class="p-6 max-w-7xl w-full mx-auto space-y-6">
+      <!-- Workspace Body -->
+      <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
 
         <!-- ==================== TAB 1: EXECUTIVE DASHBOARD ==================== -->
         <section id="tab-dashboard" class="space-y-6">
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Enrolled</span>
-                <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center">
-                  <i class="fa-solid fa-users text-lg"></i>
-                </div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Enrollment</span>
+                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
               </div>
-              <div class="mt-3 flex items-baseline gap-2">
-                <h3 id="kpi-total-students" class="font-display font-extrabold text-3xl text-slate-900">0</h3>
-                <span class="text-xs font-medium text-slate-500">Active Pupils</span>
-              </div>
-              <p id="kpi-gender-split" class="text-xs text-slate-500 mt-2">0 Boys • 0 Girls</p>
+              <p id="kpi-total-students" class="font-display font-extrabold text-3xl text-slate-900 mt-3">0</p>
+              <p id="kpi-gender-split" class="text-xs text-slate-500 mt-1">0 Boys • 0 Girls</p>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Expected Term Fees</span>
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <i class="fa-solid fa-coins text-lg"></i>
-                </div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Expected Term Fees</span>
+                <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center"><i class="fa-solid fa-file-invoice-dollar"></i></span>
               </div>
-              <div class="mt-3 flex items-baseline gap-1.5">
-                <span class="currency-label text-xs font-bold text-slate-400">GHS</span>
-                <h3 id="kpi-expected-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-slate-900">0.00</h3>
-              </div>
-              <p class="text-xs text-slate-500 mt-2">Total billed across all grades</p>
-            </div>
-
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Collected</span>
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <i class="fa-solid fa-circle-check text-lg"></i>
-                </div>
-              </div>
-              <div class="mt-3 flex items-baseline gap-1.5">
-                <span class="currency-label text-xs font-bold text-emerald-600">GHS</span>
-                <h3 id="kpi-collected-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-emerald-700">0.00</h3>
-              </div>
-              <div class="mt-2 flex items-center gap-2">
-                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="kpi-collection-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-                <span id="kpi-collection-rate" class="text-xs font-bold text-emerald-700">0%</span>
+              <p class="font-display font-extrabold text-2xl text-slate-900 mt-3"><span class="currency-label text-sm font-bold text-slate-400">GHS</span> <span id="kpi-expected-fees">0.00</span></p>
+              <div class="mt-2 flex items-center gap-1.5 text-[11px] font-bold">
+                <span id="dash-paid-badge" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">0 Paid</span>
+                <span id="dash-owing-badge" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700">0 Owing</span>
               </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Outstanding Arrears</span>
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                  <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Collected Revenue</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-sack-dollar"></i></span>
+              </div>
+              <p class="font-display font-extrabold text-2xl text-emerald-700 mt-3"><span class="currency-label text-sm font-bold text-emerald-500">GHS</span> <span id="kpi-collected-fees">0.00</span></p>
+              <div class="mt-2.5 flex items-center gap-2">
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                  <div id="kpi-collection-bar" class="h-full bg-emerald-600 rounded-full" style="width: 0%"></div>
                 </div>
+                <span id="kpi-collection-rate" class="text-xs font-extrabold text-emerald-700">0%</span>
               </div>
-              <div class="mt-3 flex items-baseline gap-1.5">
-                <span class="currency-label text-xs font-bold text-rose-500">GHS</span>
-                <h3 id="kpi-outstanding-fees" class="font-display font-extrabold text-2xl xl:text-3xl text-rose-600">0.00</h3>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Outstanding Arrears</span>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-clock-rotate-left"></i></span>
               </div>
-              <p id="kpi-owing-count" class="text-xs text-slate-500 mt-2">0 students with balance due</p>
+              <p class="font-display font-extrabold text-2xl text-rose-600 mt-3"><span class="currency-label text-sm font-bold text-rose-400">GHS</span> <span id="kpi-outstanding-fees">0.00</span></p>
+              <p id="kpi-owing-count" class="text-xs text-slate-500 mt-1">0 student(s) with balance due</p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
-              <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
-                  <h3 class="font-display font-bold text-base text-slate-900">Recent Fee Transactions</h3>
-                  <p class="text-xs text-slate-500">Latest tuition, canteen & school fee receipts issued</p>
+                  <h3 class="font-display font-bold text-base text-slate-900">Recent Fee Receipts</h3>
+                  <p class="text-xs text-slate-500">Latest payments logged at the Bursar desk</p>
                 </div>
-                <button onclick="switchTab('fees')" class="text-xs font-semibold text-slate-700 hover:text-slate-950 flex items-center gap-1 cursor-pointer">
-                  View Ledger <i class="fa-solid fa-arrow-right"></i>
-                </button>
+                <button onclick="switchTab('fees')" class="text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer">View All &rarr;</button>
               </div>
-              <div class="overflow-x-auto flex-1">
+              <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
-                    <tr class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200/70">
+                    <tr class="bg-slate-50/80 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       <th class="py-3 px-5">Receipt #</th>
-                      <th class="py-3 px-4">Student</th>
+                      <th class="py-3 px-4">Student &amp; Date</th>
                       <th class="py-3 px-4">Method</th>
                       <th class="py-3 px-4 text-right">Amount</th>
-                      <th class="py-3 px-5 text-right">Action</th>
+                      <th class="py-3 px-5 text-right">Voucher</th>
                     </tr>
                   </thead>
-                  <tbody id="dashboard-recent-payments" class="divide-y divide-slate-100 text-sm"></tbody>
+                  <tbody id="dashboard-recent-payments" class="divide-y divide-slate-100"></tbody>
                 </table>
               </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 class="font-display font-bold text-base text-slate-900">Enrollment by Grade</h3>
-                    <p class="text-xs text-slate-500">Distribution across classes</p>
-                  </div>
-                  <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 flex items-center justify-center text-xs font-bold">
-                    <i class="fa-solid fa-layer-group"></i>
-                  </span>
-                </div>
-                <div id="dashboard-class-breakdown" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
-              </div>
-              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span class="text-slate-500">Fee Status Summary:</span>
-                <div class="flex items-center gap-2 font-semibold">
-                  <span id="dash-paid-badge" class="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">0 Paid</span>
-                  <span id="dash-owing-badge" class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">0 Owing</span>
-                </div>
-              </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+              <h3 class="font-display font-bold text-base text-slate-900">Enrollment by Class</h3>
+              <p class="text-xs text-slate-500 mb-4">Active pupil distribution across grades</p>
+              <div id="dashboard-class-breakdown" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
             </div>
           </div>
         </section>
 
         <!-- ==================== TAB 2: MASTER STUDENT REGISTRY ==================== -->
         <section id="tab-students" class="hidden space-y-5">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-              <div class="relative flex-1 max-w-md">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="student-search" oninput="renderStudentsTable()" placeholder="Search by Student ID, Name, or Guardian..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+              <div class="relative flex-1 min-w-[200px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="student-search" oninput="renderStudentsTable()" placeholder="Search ID, student name, guardian or phone..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-slate-800" />
               </div>
-              <select id="student-class-filter" onchange="renderStudentsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+              <select id="student-class-filter" onchange="renderStudentsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-slate-800">
                 <option value="ALL">All Classes / Grades</option>
               </select>
-              <select id="student-status-filter" onchange="renderStudentsTable()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+              <select id="student-status-filter" onchange="renderStudentsTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-slate-800">
                 <option value="ALL">All Fee Statuses</option>
                 <option value="Paid">Paid in Full</option>
                 <option value="Partial">Partial Payment</option>
-                <option value="Owing">Owing (Unpaid)</option>
+                <option value="Owing">Owing Balance</option>
               </select>
             </div>
-            <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer shrink-0">
-              <i class="fa-solid fa-plus text-amber-400"></i> Add New Student
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="downloadSmartImportTemplate()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-file-arrow-down text-amber-600"></i> Smart Import Template
+              </button>
+              <button id="students-bulk-import-btn" onclick="openBulkImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid fa-file-import text-indigo-600"></i> Bulk Import Excel/CSV
+              </button>
+              <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                <i class="fa-solid fa-user-plus text-amber-400"></i> Enroll Student
+              </button>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th class="py-3.5 px-4">Student ID</th>
-                    <th class="py-3.5 px-4">Full Name & Biodata</th>
-                    <th class="py-3.5 px-4">Class / Grade</th>
+                    <th class="py-3.5 px-4">Pupil Biodata</th>
+                    <th class="py-3.5 px-4">Class</th>
                     <th class="py-3.5 px-4">Guardian Contact</th>
-                    <th class="py-3.5 px-4 text-right">Term Bill</th>
+                    <th class="py-3.5 px-4 text-right">Termly Bill</th>
                     <th class="py-3.5 px-4 text-right">Paid</th>
                     <th class="py-3.5 px-4 text-right">Balance</th>
                     <th class="py-3.5 px-4 text-center">Status</th>
                     <th class="py-3.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                <tbody id="students-table-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
             <div id="students-empty-state" class="hidden py-12 text-center">
-              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                <i class="fa-solid fa-user-slash text-xl"></i>
-              </div>
-              <p class="font-semibold text-slate-700">No student records found</p>
-              <p class="text-xs text-slate-500 mt-1">Enroll a student or adjust your search filters.</p>
+              <p class="text-sm font-bold text-slate-700">No matching students found</p>
+              <p class="text-xs text-slate-400 mt-1">Try clearing filters, enrolling a pupil, or using the Smart Import Template.</p>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3: FEE LEDGER & RECEIPT GENERATOR ==================== -->
+        <!-- ==================== TAB 3: FEE LEDGER & RECEIPTS ==================== -->
         <section id="tab-fees" class="hidden space-y-5">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-              <div class="relative flex-1 max-w-md">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="fee-search" oninput="renderFeeLedger()" placeholder="Search receipt #, student name, or ID..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <div class="relative flex-1 min-w-[220px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="fee-search" oninput="renderFeeLedger()" placeholder="Search receipt #, student name, ID or reference..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-slate-800" />
               </div>
-              <select id="fee-method-filter" onchange="renderFeeLedger()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-700 focus:outline-none focus:border-slate-700">
+              <select id="fee-method-filter" onchange="renderFeeLedger()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:border-slate-800">
                 <option value="ALL">All Payment Methods</option>
                 <option value="MTN MoMo">MTN MoMo</option>
                 <option value="Telecel Cash">Telecel Cash</option>
                 <option value="AT Money">AT Money</option>
-                <option value="Cash">Cash Payment</option>
-                <option value="Bank Transfer">Bank Transfer / Deposit</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
               </select>
             </div>
-            <button onclick="openPaymentModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer shrink-0">
-              <i class="fa-solid fa-receipt"></i> Record New Fee Payment
+            <button onclick="openPaymentModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+              <i class="fa-solid fa-plus"></i> Record New Payment
             </button>
           </div>
 
@@ -501,199 +442,135 @@
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th class="py-3.5 px-4">Receipt No.</th>
                     <th class="py-3.5 px-4">Date</th>
-                    <th class="py-3.5 px-4">Student Details</th>
-                    <th class="py-3.5 px-4">Payment Method</th>
+                    <th class="py-3.5 px-4">Student &amp; Class</th>
+                    <th class="py-3.5 px-4">Channel &amp; Category</th>
                     <th class="py-3.5 px-4">Reference / Note</th>
                     <th class="py-3.5 px-4 text-right">Amount Paid</th>
-                    <th class="py-3.5 px-4 text-right">Official Receipt</th>
+                    <th class="py-3.5 px-4 text-right">Receipt</th>
                   </tr>
                 </thead>
-                <tbody id="fee-ledger-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                <tbody id="fee-ledger-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3B: CANTEEN & FEEDING WALLET ==================== -->
+        <!-- ==================== TAB 4: CANTEEN & FEEDING WALLET ==================== -->
         <section id="tab-canteen" class="hidden space-y-5">
-          <!-- Canteen KPI Summary Row -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Feeding Subscribers</span>
-                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-bowl-food"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Feeding Subscribers</span>
               <p id="canteen-kpi-subscribers" class="font-display font-extrabold text-2xl text-slate-900 mt-2">0 Pupils</p>
-              <p id="canteen-kpi-plan-split" class="text-xs text-slate-500 mt-1">Daily • Weekly • Monthly • Termly</p>
+              <p class="text-xs text-slate-500 mt-1">Daily, Weekly &amp; Monthly canteen plans</p>
             </div>
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Canteen Wallet Credit</span>
-                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Prepaid Wallet Credit</span>
               <p id="canteen-kpi-credit" class="font-display font-extrabold text-2xl text-emerald-700 mt-2">GHS 0.00</p>
-              <p class="text-xs text-slate-500 mt-1">Prepaid meal balances held</p>
+              <p class="text-xs text-slate-500 mt-1">Advance feeding balances held</p>
             </div>
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Friday Canteen Arrears</span>
-                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-brands fa-whatsapp"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Canteen Arrears (Friday List)</span>
               <p id="canteen-kpi-arrears" class="font-display font-extrabold text-2xl text-rose-600 mt-2">GHS 0.00</p>
-              <p id="canteen-kpi-owing-count" class="text-xs text-slate-500 mt-1">0 pupils owing canteen fees</p>
+              <p id="canteen-kpi-owing-count" class="text-xs text-slate-500 mt-1">0 pupil(s) ready for Friday WhatsApp reminder</p>
             </div>
           </div>
 
-          <!-- Daily Meal Roll Call, Holiday Skip & Top-Up Toolbar -->
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div class="flex flex-wrap items-center gap-3">
-                <div>
-                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Feeding Date</label>
-                  <input type="date" id="canteen-active-date" onchange="renderCanteenTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-slate-800" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Filter Plan / Status</label>
-                  <select id="canteen-filter" onchange="renderCanteenTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white text-slate-800 focus:outline-none focus:border-slate-800">
-                    <option value="ALL">All Active Feeders</option>
-                    <option value="OWING">Owing Canteen (Friday List)</option>
-                    <option value="Daily">Daily Plan Pupils</option>
-                    <option value="Weekly">Weekly Plan Pupils</option>
-                    <option value="Monthly">Monthly Plan Pupils</option>
-                    <option value="Termly">Termly Plan Pupils</option>
-                    <option value="Exempt">Exempt (Own Food)</option>
-                  </select>
-                </div>
-                <div class="pt-4">
-                  <button onclick="toggleCanteenHoliday()" id="canteen-holiday-btn" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
-                    <i class="fa-solid fa-calendar-xmark"></i> Mark Holiday / No-Feeding Day
-                  </button>
-                </div>
-              </div>
+          <div id="canteen-holiday-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-xs font-semibold flex items-center justify-between">
+            <span><i class="fa-solid fa-umbrella-beach mr-2 text-amber-600"></i>This date is marked as a <strong>Public Holiday / No-Feeding Day</strong>. Daily meal charges are automatically skipped.</span>
+            <button onclick="toggleCanteenHoliday()" class="underline font-bold cursor-pointer">Restore Normal Day</button>
+          </div>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <button onclick="chargeAllPresentForDate()" id="canteen-charge-day-btn" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                  <i class="fa-solid fa-check-double text-amber-400"></i> Bill Today's Meals (Skip Exempt/Holidays)
-                </button>
-                <button onclick="openCanteenTopupModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                  <i class="fa-solid fa-plus-circle"></i> Record Canteen Payment
-                </button>
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400">Feeding Date</label>
+                <input type="date" id="canteen-active-date" onchange="renderCanteenTab()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400">Filter Plan / Status</label>
+                <select id="canteen-filter" onchange="renderCanteenTab()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
+                  <option value="ALL">All Pupils</option>
+                  <option value="OWING">Owing Canteen (Friday List)</option>
+                  <option value="Daily">Daily Plan</option>
+                  <option value="Weekly">Weekly Plan</option>
+                  <option value="Monthly">Monthly Plan</option>
+                  <option value="Exempt">Exempt (Own Food)</option>
+                </select>
               </div>
             </div>
 
-            <!-- Holiday Banner -->
-            <div id="canteen-holiday-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold flex items-center justify-between">
-              <span><i class="fa-solid fa-umbrella-beach mr-2 text-amber-600"></i><strong>Public Holiday / Non-Feeding Day:</strong> No canteen charges apply for this date.</span>
-              <button onclick="toggleCanteenHoliday()" class="underline font-bold text-amber-900 cursor-pointer">Re-enable Feeding</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="toggleCanteenHoliday()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-calendar-xmark mr-1 text-amber-600"></i> Toggle Holiday Skip
+              </button>
+              <button id="canteen-charge-day-btn" onclick="chargeAllPresentForDate()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-utensils mr-1 text-amber-400"></i> Bill Today's Meals
+              </button>
+              <button onclick="openCanteenTopupModal()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i> Top Up Wallet
+              </button>
             </div>
           </div>
 
-          <!-- Canteen Student Wallet & Friday Reminders Table -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-bell text-amber-600 mr-1.5"></i>Pupil Feeding Wallets & Friday Arrears Reminders</span>
-              <span class="text-[11px] text-slate-500">Holidays & absences are excluded from daily/weekly deductions</span>
-            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
-                    <th class="py-3 px-4">Student</th>
-                    <th class="py-3 px-4">Feeding Plan</th>
-                    <th class="py-3 px-4 text-right">Daily Rate</th>
-                    <th class="py-3 px-4 text-center">Meals Billed</th>
-                    <th class="py-3 px-4 text-right">Wallet Balance</th>
-                    <th class="py-3 px-4 text-right">Actions</th>
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Pupil</th>
+                    <th class="py-3.5 px-4">Feeding Plan</th>
+                    <th class="py-3.5 px-4 text-right">Daily Rate</th>
+                    <th class="py-3.5 px-4 text-center">School Days Fed</th>
+                    <th class="py-3.5 px-4 text-right">Wallet Balance</th>
+                    <th class="py-3.5 px-4 text-right">Quick Actions</th>
                   </tr>
                 </thead>
-                <tbody id="canteen-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                <tbody id="canteen-table-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3C: OPERATIONS, EXPENDITURE & APPROVAL TREE ==================== -->
+        <!-- ==================== TAB 5: EXPENDITURE, INVENTORY & APPROVAL TREE ==================== -->
         <section id="tab-operations" class="hidden space-y-5">
-          <!-- KPI Summary Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Approved Expenditure</span>
-                <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Approved Expenditure</span>
               <p id="ops-kpi-expenses" class="font-display font-extrabold text-2xl text-rose-600 mt-2">GHS 0.00</p>
               <p class="text-xs text-slate-500 mt-1">Utilities, supplies, payroll &amp; CapEx</p>
             </div>
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Auxiliary &amp; Events Income</span>
-                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Auxiliary / Event Income</span>
               <p id="ops-kpi-aux-income" class="font-display font-extrabold text-2xl text-emerald-700 mt-2">GHS 0.00</p>
-              <p class="text-xs text-slate-500 mt-1">Excursions, hall rentals &amp; other inflows</p>
+              <p class="text-xs text-slate-500 mt-1">Hall rentals, excursions &amp; misc</p>
             </div>
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Approval Queue</span>
-                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-stamp"></i></span>
-              </div>
-              <p id="ops-kpi-pending" class="font-display font-extrabold text-2xl text-amber-700 mt-2">0 Vouchers</p>
-              <p class="text-xs text-slate-500 mt-1">Awaiting Tier 2–4 sign-off</p>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Awaiting Approval</span>
+              <p id="ops-kpi-pending" class="font-display font-extrabold text-2xl text-amber-600 mt-2">0 Vouchers</p>
+              <p class="text-xs text-slate-500 mt-1">In Tier 2–4 governance queue</p>
             </div>
             <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Approved Fee Waivers</span>
-                <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-hand-holding-heart"></i></span>
-              </div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Approved Fee Waivers</span>
               <p id="ops-kpi-waivers" class="font-display font-extrabold text-2xl text-indigo-700 mt-2">GHS 0.00</p>
               <p class="text-xs text-slate-500 mt-1">Proprietor PIN-verified discounts</p>
             </div>
           </div>
 
-          <!-- 4-Tier Approval Chain Strip + Actions -->
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">Tier 1: Staff Request</span>
-                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
-                <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-bold border border-sky-200">Tier 2: Headteacher Verify</span>
-                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
-                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold border border-amber-200">Tier 3: Bursar Audit</span>
-                <i class="fa-solid fa-chevron-right text-slate-400 text-[10px]"></i>
-                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 font-bold"><i class="fa-solid fa-lock mr-1"></i>Tier 4: Proprietor PIN Sign-Off</span>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <button onclick="openOpsVoucherModal('Expenditure')" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                  <i class="fa-solid fa-file-circle-plus text-amber-400"></i> Log Expense / Stock Voucher
-                </button>
-                <button onclick="openOpsVoucherModal('Auxiliary Income')" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                  <i class="fa-solid fa-sack-dollar"></i> Record Event / Rental Income
-                </button>
-                <button onclick="openOpsVoucherModal('Fee Waiver')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                  <i class="fa-solid fa-percent"></i> Request Fee Waiver
-                </button>
-              </div>
-            </div>
-
-            <!-- Filter Bar -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-3 border-t border-slate-100">
-              <div class="relative flex-1 max-w-md">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                <input type="text" id="ops-search" oninput="renderOperationsTab()" placeholder="Search voucher #, item description, or initiator..." class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-slate-700" />
-              </div>
-              <select id="ops-module-filter" onchange="renderOperationsTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-700">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5 flex-1">
+              <input type="text" id="ops-search" oninput="renderOperationsTab()" placeholder="Search voucher #, description or initiator..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs min-w-[210px] focus:outline-none focus:border-slate-800" />
+              <select id="ops-module-filter" onchange="renderOperationsTab()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
                 <option value="ALL">All 5 Operational Modules</option>
                 <option value="1. Facility & Utilities">1. Facility &amp; Utilities</option>
-                <option value="2. Classroom & Sickbay">2. Classroom &amp; Sickbay Supplies</option>
-                <option value="3. Staff & Daily Costs">3. Staff Payroll &amp; Daily Costs</option>
+                <option value="2. Classroom & Sickbay">2. Classroom &amp; Sickbay</option>
+                <option value="3. Staff & Daily Costs">3. Staff &amp; Daily Costs</option>
                 <option value="4. Capital, Stock & Petty Cash">4. Capital, Stock &amp; Petty Cash</option>
-                <option value="5. Events & Adjustments">5. Events, Rentals &amp; Fee Waivers</option>
+                <option value="5. Events & Adjustments">5. Events &amp; Adjustments</option>
               </select>
-              <select id="ops-status-filter" onchange="renderOperationsTab()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:border-slate-700">
+              <select id="ops-status-filter" onchange="renderOperationsTab()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white">
                 <option value="ALL">All Approval Stages</option>
                 <option value="Pending Tier 2 (Headteacher)">Pending Tier 2 (Headteacher)</option>
                 <option value="Verified (Awaiting Bursar / Proprietor)">Verified (Awaiting Sign-Off)</option>
@@ -701,155 +578,190 @@
                 <option value="Rejected">Rejected</option>
               </select>
             </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openOpsVoucherModal('Auxiliary Income')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">
+                + Auxiliary Income
+              </button>
+              <button onclick="openOpsVoucherModal('Fee Waiver')" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer">
+                + Fee Waiver
+              </button>
+              <button onclick="openOpsVoucherModal('Expenditure')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-plus text-amber-400 mr-1"></i> Log Expense Voucher
+              </button>
+            </div>
           </div>
 
-          <!-- Vouchers & Approval Table -->
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
-                  <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
-                    <th class="py-3.5 px-4">Voucher # &amp; Date</th>
-                    <th class="py-3.5 px-4">Module &amp; Entry Type</th>
-                    <th class="py-3.5 px-4">Description &amp; Initiator</th>
+                  <tr class="bg-slate-50 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Voucher &amp; Date</th>
+                    <th class="py-3.5 px-4">Type &amp; Module</th>
+                    <th class="py-3.5 px-4">Description &amp; Authority</th>
                     <th class="py-3.5 px-4 text-right">Amount</th>
-                    <th class="py-3.5 px-4 text-center">Approval Stage</th>
-                    <th class="py-3.5 px-4 text-right">Governance Action</th>
+                    <th class="py-3.5 px-4 text-center">Governance Stage</th>
+                    <th class="py-3.5 px-4 text-right">Approval Action</th>
                   </tr>
                 </thead>
-                <tbody id="ops-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                <tbody id="ops-table-body" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 4: CLASS & TEACHER DIRECTORY ==================== -->
+        <!-- ==================== TAB 6: CLASSES & FEE STRUCTURE ==================== -->
         <section id="tab-classes" class="hidden space-y-5">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
             <div>
-              <h3 class="font-display font-bold text-base text-slate-900">Academic Classes, Termly Fee Rates & Form Teachers</h3>
-              <p class="text-xs text-slate-500">Set standard termly tuition rates per class (auto-fills on enrollment) and manage form teachers</p>
+              <h3 class="font-display font-bold text-base text-slate-900">Academic Grades, Term Tuition &amp; Form Teachers</h3>
+              <p class="text-xs text-slate-500">Rates configured here auto-fill new admissions and the Smart Import Template</p>
             </div>
-            <button id="edit-teacher-top-btn" onclick="openTeacherModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-              <i class="fa-solid fa-user-tie text-amber-400"></i> Edit Class Teacher & Fee
+            <button id="edit-teacher-top-btn" onclick="openTeacherModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Class Rate / Teacher
             </button>
           </div>
-
-          <div id="classes-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+          <div id="classes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
 
-        <!-- ==================== TAB 5: EXPORTS & DATA BACKUP ==================== -->
+        <!-- ==================== TAB 7: EXCEL EXPORTS, SMART IMPORT & BACKUP ==================== -->
         <section id="tab-exports" class="hidden space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
-              <div>
-                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
-                  <i class="fa-solid fa-file-excel text-2xl"></i>
-                </div>
-                <h3 class="font-display font-bold text-lg text-slate-900">Microsoft Excel (.xlsx) Spreadsheets</h3>
-                <p class="text-sm text-slate-500 mt-1 leading-relaxed">
-                  Generate formatted multi-sheet Excel workbooks for the active school ready for board audits, Bursar reconciliation, or offline printing.
-                </p>
-                <div class="mt-5 space-y-3">
-                  <button onclick="exportMasterExcel()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center justify-between transition cursor-pointer shadow-sm">
-                    <span><i class="fa-solid fa-table mr-2"></i> Export Complete School Workbook (.xlsx)</span>
-                    <i class="fa-solid fa-download"></i>
-                  </button>
-                  <button onclick="exportStudentsCSV()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
-                    <span><i class="fa-solid fa-file-csv mr-2 text-slate-700"></i> Export Student Registry Only (.csv)</span>
-                    <i class="fa-solid fa-download"></i>
-                  </button>
-                </div>
-              </div>
-              <p class="text-xs text-slate-400 mt-5 pt-4 border-t border-slate-100">
-                Strictly scoped to the active isolated school tenant.
+          <!-- Smart Import Onboarding Card -->
+          <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white rounded-2xl p-6 border border-slate-800 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="space-y-2 max-w-2xl">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold uppercase tracking-wider">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Fast School Onboarding
+              </span>
+              <h3 class="font-display font-extrabold text-xl text-white">Downloadable "Smart Import Template" &amp; Bulk Importer</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Migrating from paper registers or legacy spreadsheets? Download a tailored Excel workbook pre-loaded with your school's exact class names, termly tuition rates, and automatic Student ID generation—then upload hundreds of pupils in one click.
               </p>
             </div>
+            <div class="flex flex-wrap items-center gap-3 shrink-0">
+              <button onclick="downloadSmartImportTemplate()" class="px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-2 shadow-md transition cursor-pointer">
+                <i class="fa-solid fa-file-excel text-sm"></i> Download Smart Import Template (.xlsx)
+              </button>
+              <button id="exports-bulk-import-btn" onclick="openBulkImportModal()" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i> Upload &amp; Import Students
+              </button>
+            </div>
+          </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+          <!-- Standard Exports & Backups Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
               <div>
-                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center mb-4">
-                  <i class="fa-solid fa-database text-2xl"></i>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-xl mb-3">
+                  <i class="fa-solid fa-file-excel"></i>
                 </div>
-                <h3 class="font-display font-bold text-lg text-slate-900">Tenant Backup & Sample Data Controls</h3>
-                <p class="text-sm text-slate-500 mt-1 leading-relaxed">
-                  Export or restore this school's complete JSON database file, or manage sample records.
-                </p>
-                <div class="mt-5 space-y-3">
-                  <button onclick="downloadJSONBackup()" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-between transition cursor-pointer">
-                    <span><i class="fa-solid fa-shield-halved mr-2 text-amber-400"></i> Download School Backup (.json)</span>
-                    <i class="fa-solid fa-download"></i>
-                  </button>
-                  <label id="restore-json-label" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-semibold text-sm flex items-center justify-between transition cursor-pointer">
-                    <span><i class="fa-solid fa-upload mr-2 text-slate-700"></i> Restore from Backup File (.json)</span>
-                    <input type="file" accept=".json" onchange="restoreJSONBackup(event)" class="hidden" />
-                    <i class="fa-solid fa-folder-open"></i>
-                  </label>
-                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Master Multi-Sheet Excel (.xlsx)</h4>
+                <p class="text-xs text-slate-500 mt-1">Exports 4 audit-ready tabs: Student Registry, Fee Ledger, Classes &amp; Teachers, and Operations Vouchers.</p>
               </div>
+              <button onclick="exportMasterExcel()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+                Download Full Excel Workbook
+              </button>
+            </div>
 
-              <div id="destructive-data-controls" class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <button onclick="openConfirmModal('seed')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer">
-                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Load Sample Pupils
-                </button>
-                <button onclick="openConfirmModal('clear')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer">
-                  <i class="fa-solid fa-trash-can mr-1"></i> Clear School Records
-                </button>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center text-xl mb-3">
+                  <i class="fa-solid fa-file-csv"></i>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">Student Registry CSV</h4>
+                <p class="text-xs text-slate-500 mt-1">Lightweight comma-separated roster with guardian phone numbers and fee balances.</p>
               </div>
+              <button onclick="exportStudentsCSV()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                Download Student CSV
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
+              <div>
+                <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-xl mb-3">
+                  <i class="fa-solid fa-database"></i>
+                </div>
+                <h4 class="font-display font-bold text-base text-slate-900">JSON Snapshot &amp; Restore</h4>
+                <p class="text-xs text-slate-500 mt-1">Download a complete point-in-time snapshot of this school tenant or restore from an archive.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="downloadJSONBackup()" class="flex-1 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+                  Backup JSON
+                </button>
+                <label id="restore-json-label" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold text-center cursor-pointer">
+                  Restore JSON
+                  <input type="file" accept=".json" onchange="restoreJSONBackup(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Destructive Demo / Reset Controls (Admin Only) -->
+          <div id="destructive-data-controls" class="bg-white rounded-2xl p-5 border border-rose-200/80 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h4 class="font-display font-bold text-sm text-rose-900">Tenant Data Reset &amp; Sample Seeding (Admin PIN Protected)</h4>
+              <p class="text-xs text-slate-500 mt-0.5">Load demo records for staff training or wipe test data before live term launch.</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <button onclick="openConfirmModal('seed')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                Load Sample Data
+              </button>
+              <button onclick="openConfirmModal('clear')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+                Clear All School Records
+              </button>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 6: SCHOOL PROFILE & SETTINGS ==================== -->
-        <section id="tab-settings" class="hidden space-y-6">
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs max-w-3xl">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
+        <!-- ==================== TAB 8: SCHOOL PROFILE & PINS ==================== -->
+        <section id="tab-settings" class="hidden max-w-3xl space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
               <div>
-                <h3 class="font-display font-bold text-lg text-slate-900">School Profile, Branding & Role PINs</h3>
-                <p class="text-xs text-slate-500">Customizes headers, Student ID prefixes, official fee receipts, and Admin/Bursar PINs</p>
+                <h3 class="font-display font-bold text-base">School Branding, Term &amp; Security PINs</h3>
+                <p class="text-xs text-slate-400">Appears on all official receipts, WhatsApp statements &amp; Excel exports</p>
               </div>
-              <span id="settings-tenant-badge" class="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700">?school=wise-focus</span>
+              <span id="settings-tenant-badge" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-amber-400">?school=wise-focus</span>
             </div>
 
-            <form onsubmit="saveSchoolSettings(event)" class="space-y-4">
+            <form onsubmit="saveSchoolSettings(event)" class="p-6 space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Official Name *</label>
-                  <input type="text" id="set-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Official School Name *</label>
+                  <input type="text" id="set-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Motto</label>
-                  <input type="text" id="set-motto" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">School Motto *</label>
+                  <input type="text" id="set-motto" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Location / Postal Address *</label>
-                  <input type="text" id="set-address" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Postal / Campus Address *</label>
+                  <input type="text" id="set-address" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Official Phone & Email *</label>
-                  <input type="text" id="set-contact" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Office Telephone *</label>
+                  <input type="text" id="set-contact" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
               </div>
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">ID Prefix *</label>
-                  <input type="text" id="set-prefix" required maxlength="8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID Prefix *</label>
+                  <input type="text" id="set-prefix" maxlength="6" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Currency *</label>
-                  <input type="text" id="set-currency" required maxlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
+                  <input type="text" id="set-currency" maxlength="5" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono uppercase" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Academic Year *</label>
-                  <input type="text" id="set-year" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-800" />
+                  <input type="text" id="set-year" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Current Term *</label>
-                  <select id="set-term" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-800">
+                  <select id="set-term" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
                     <option value="Term 1">Term 1</option>
                     <option value="Term 2">Term 2</option>
                     <option value="Term 3">Term 3</option>
@@ -857,264 +769,42 @@
                 </div>
               </div>
 
-              <!-- Role Security PINs -->
-              <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
                 <div>
-                  <label class="block text-xs font-bold text-amber-950 mb-1"><i class="fa-solid fa-user-tie mr-1"></i> School Admin / Proprietor PIN *</label>
-                  <input type="text" id="set-pin" required maxlength="8" placeholder="e.g. 1234" class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-white text-sm font-mono focus:outline-none focus:border-amber-600" />
-                  <p class="text-[10px] text-amber-800 mt-1">Required to unlock Admin view & delete records.</p>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">School Admin / Proprietor PIN *</label>
+                  <input type="text" id="set-pin" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-emerald-950 mb-1"><i class="fa-solid fa-cash-register mr-1"></i> Bursar / Fee Desk PIN *</label>
-                  <input type="text" id="set-bursar-pin" required maxlength="8" placeholder="e.g. 2222" class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-mono focus:outline-none focus:border-emerald-600" />
-                  <p class="text-[10px] text-emerald-800 mt-1">Allows fee collection & enrollment without delete rights.</p>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Bursar / Accounts Desk PIN *</label>
+                  <input type="text" id="set-bursar-pin" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
                 </div>
               </div>
 
               <div class="pt-3 flex items-center justify-between border-t border-slate-100">
-                <button type="button" id="settings-firebase-btn" onclick="openFirebaseConfigModal()" class="hidden text-xs font-semibold text-slate-600 hover:text-slate-950 underline cursor-pointer">
-                  Configure Firebase Realtime Cloud Sync
+                <button id="settings-firebase-btn" type="button" onclick="openFirebaseConfigModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer">
+                  <i class="fa-solid fa-fire mr-1 text-amber-600"></i> Configure Firebase Sync
                 </button>
-                <button type="submit" class="ml-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
-                  <i class="fa-solid fa-floppy-disk mr-1.5 text-amber-400"></i> Save School Profile
+                <button type="submit" class="ml-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                  Save School Profile &amp; PINs
                 </button>
               </div>
             </form>
           </div>
         </section>
 
-      </div>
-    </main>
-  </div>
-
-  <!-- ==================== MODAL A: MASTER SUPER-ADMIN PORTFOLIO & ENROLLMENT ==================== -->
-  <div id="school-switcher-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
-      <div class="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-lg shadow">
-            <i class="fa-solid fa-crown"></i>
-          </div>
-          <div>
-            <h3 class="font-display font-bold text-base">Super-Admin Master School Portfolio</h3>
-            <p class="text-xs text-indigo-200">Manage all enrolled school tenants, subscriptions, PINs & onboarding links</p>
-          </div>
-        </div>
-        <button onclick="closeModal('school-switcher-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
-
-      <div class="p-6 space-y-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
-              <i class="fa-solid fa-school"></i>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold text-slate-500 uppercase">Enrolled Schools</span>
-              <p id="modal-school-count" class="font-display font-extrabold text-lg text-slate-900">1 School</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-              <i class="fa-solid fa-users"></i>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold text-slate-500 uppercase">Network Pupils</span>
-              <p id="modal-network-pupils" class="font-display font-extrabold text-lg text-slate-900">0 Pupils</p>
-            </div>
-          </div>
-          <form onsubmit="updateMasterAdminPin(event)" class="flex items-center gap-2">
-            <div class="flex-1">
-              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Your Master PIN</label>
-              <input type="text" id="master-pin-setting-input" maxlength="10" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-xs font-bold text-slate-900" />
-            </div>
-            <button type="submit" class="mt-4 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
-              Update
-            </button>
-          </form>
-        </div>
-
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Active & Suspended School Tenants</h4>
-          <div id="enrolled-schools-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-64 overflow-y-auto pr-1"></div>
-        </div>
-
-        <div class="pt-5 border-t border-slate-200">
-          <h4 class="font-display font-bold text-sm text-slate-900 mb-3 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
-            Enroll New School Tenant
-          </h4>
-          <form onsubmit="enrollNewSchool(event)" class="space-y-3.5 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">School Name *</label>
-                <input type="text" id="new-sch-name" required oninput="autoGenerateSchoolSlug()" placeholder="e.g. St. Mary's Royal Academy" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tenant URL Slug *</label>
-                <input type="text" id="new-sch-slug" required placeholder="st-marys-academy" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono lowercase focus:outline-none focus:border-slate-800" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID Prefix *</label>
-                <input type="text" id="new-sch-prefix" required maxlength="8" placeholder="SMRA" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Currency *</label>
-                <input type="text" id="new-sch-currency" required maxlength="6" value="GHS" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono uppercase focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Location / City *</label>
-                <input type="text" id="new-sch-address" required placeholder="e.g. Kumasi, Ashanti" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Contact *</label>
-                <input type="text" id="new-sch-contact" required placeholder="e.g. 024 555 0192" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">School Motto</label>
-                <input type="text" id="new-sch-motto" placeholder="Knowledge & Virtue" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">School Admin PIN *</label>
-                <input type="text" id="new-sch-pin" required maxlength="8" value="1234" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Bursar Desk PIN *</label>
-                <input type="text" id="new-sch-bursar-pin" required maxlength="8" value="2222" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:outline-none focus:border-slate-800" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Subscription Status</label>
-                <select id="new-sch-status" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:outline-none focus:border-slate-800">
-                  <option value="Active">Active</option>
-                  <option value="Suspended">Suspended</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 py-2 px-3 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="new-sch-seed" class="rounded text-slate-900" />
-                <span>Pre-fill sample students for demo</span>
-              </label>
-              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm flex items-center gap-2 cursor-pointer">
-                <i class="fa-solid fa-check-circle"></i> Create & Launch Isolated School
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      </main>
     </div>
   </div>
 
-  <!-- ==================== MODAL B: SHARE DIRECT SCHOOL LINK & WHATSAPP INVITE ==================== -->
-  <div id="share-school-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-share-nodes text-amber-400"></i>
-          <h3 class="font-display font-bold text-base">Share Isolated School Links & PINs</h3>
-        </div>
-        <button onclick="closeModal('share-school-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
-      <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          These links lock the browser strictly to <strong id="share-school-title" class="text-slate-900">Wise Focus International School</strong>. Staff cannot view or switch to other schools.
-        </p>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-slate-600">Proprietor / Admin Direct URL</label>
-            <span class="font-mono text-[11px] font-bold text-amber-700">Admin PIN: <span id="share-admin-pin-display">1234</span></span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input type="text" id="share-admin-url" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-800" />
-            <button onclick="copyShareUrl('share-admin-url')" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer shrink-0">
-              <i class="fa-regular fa-copy mr-1"></i> Copy
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-slate-600">Bursar / Accountant Direct URL</label>
-            <span class="font-mono text-[11px] font-bold text-emerald-700">Bursar PIN: <span id="share-bursar-pin-display">2222</span></span>
-          </div>
-          <div class="flex items-center gap-2">
-            <input type="text" id="share-bursar-url" readonly class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-mono text-slate-800" />
-            <button onclick="copyShareUrl('share-bursar-url')" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer shrink-0">
-              <i class="fa-regular fa-copy mr-1"></i> Copy
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-2">
-          <button onclick="sendWhatsAppOnboarding()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer">
-            <i class="fa-brands fa-whatsapp text-lg"></i> Send WhatsApp Onboarding Invite
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL C: FIREBASE CLOUD SYNC CONFIGURATION ==================== -->
-  <div id="firebase-config-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i>
-          <h3 class="font-display font-bold text-base">Firebase Realtime Database Sync</h3>
-        </div>
-        <button onclick="closeModal('firebase-config-modal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
-      <div class="p-6 space-y-4">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Connect your Firebase Web App config once to synchronize all enrolled schools in real time across Headteacher, Bursar, and Proprietor devices.
-        </p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Paste Firebase Config JSON or JS Object</label>
-          <textarea id="firebase-config-input" rows="6" class="w-full p-3 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-slate-800"></textarea>
-        </div>
-        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-          <button type="button" onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">
-            Disconnect Cloud
-          </button>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="closeModal('firebase-config-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="button" onclick="saveFirebaseConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
-              Save & Connect Live
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 1: ADD / EDIT STUDENT ==================== -->
+  <!-- ==================== MODAL 1: ENROLL / EDIT STUDENT ==================== -->
   <div id="student-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-bold">
-            <i class="fa-solid fa-user-graduate"></i>
-          </div>
-          <div>
-            <h3 id="student-modal-title" class="font-display font-bold text-base">Enroll New Student</h3>
-            <p id="student-modal-school-sub" class="text-xs text-slate-400">Admissions Registry</p>
-          </div>
+        <div>
+          <h3 id="student-modal-title" class="font-display font-bold text-base">Enroll New Student</h3>
+          <p id="student-modal-school-sub" class="text-xs text-slate-400">Wise Focus International School Admissions</p>
         </div>
-        <button onclick="closeModal('student-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition cursor-pointer">
+        <button onclick="closeModal('student-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
@@ -1122,148 +812,130 @@
       <form id="student-form" onsubmit="saveStudent(event)" class="p-6 space-y-4">
         <input type="hidden" id="stu-edit-id" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID (Auto)</label>
-            <input type="text" id="stu-id" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-mono font-bold text-slate-900" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID *</label>
+            <input type="text" id="stu-id" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold bg-slate-50" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
-            <input type="text" id="stu-name" required placeholder="e.g. Kwame Boateng Mensah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Student Full Name *</label>
+            <input type="text" id="stu-name" required placeholder="e.g. Kwame Boateng Mensah" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Gender *</label>
-            <select id="stu-gender" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-700">
+            <select id="stu-gender" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
               <option value="Male">Male</option>
               <option value="Female">Female</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Birth *</label>
-            <input type="date" id="stu-dob" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Birth</label>
+            <input type="date" id="stu-dob" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Class / Grade *</label>
-            <select id="stu-class" required onchange="autoFillClassFee()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-slate-700"></select>
+            <select id="stu-class" required onchange="autoFillClassFee()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold"></select>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Full Name *</label>
-            <input type="text" id="stu-guardian" required placeholder="e.g. Mr. Kofi Mensah" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+            <input type="text" id="stu-guardian" required placeholder="e.g. Mr. Kofi Mensah" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone *</label>
-            <input type="tel" id="stu-phone" required placeholder="e.g. 024 412 8890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Guardian Phone (WhatsApp) *</label>
+            <input type="tel" id="stu-phone" required placeholder="e.g. 024 412 8890" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Admission Date *</label>
-            <input type="date" id="stu-admission" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-slate-700" />
+            <input type="date" id="stu-admission" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
 
-        <!-- Itemized Termly Billing Breakdown (Tuition, Books, Uniforms, Toiletries, Bus) -->
-        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold uppercase tracking-wider text-slate-700"><i class="fa-solid fa-list-check mr-1.5 text-amber-600"></i>Termly Fee Schedule Breakdown</label>
-            <span class="text-[11px] text-slate-500">Auto-calculates Total Termly Bill</span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <!-- Itemized Termly Fee Schedule -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Itemized Termly Fee Schedule</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tuition Fee *</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-tuition" required oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tuition</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-tuition" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Books & Stationery</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-books" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Books</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-books" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">School Uniforms</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-uniform" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Uniforms</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-uniform" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Toiletries & PTA</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-toiletries" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Toiletries/PTA</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-toiletries" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bus / Other Levies</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-other" value="0" oninput="recalcStudentBillFromItems()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bus / Other</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-other" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
             </div>
           </div>
 
-          <div class="pt-3 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/70">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Total Termly Bill *</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-due" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-slate-100 text-slate-900" />
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Total Termly Bill</label>
+              <input type="number" step="0.01" id="stu-fee-due" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-sm font-extrabold text-slate-900" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Amount Paid *</label>
-              <input type="number" step="0.01" min="0" id="stu-fee-paid" required oninput="updateStudentModalBalance()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:border-slate-700" />
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Amount Paid to Date</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-paid" oninput="updateStudentModalBalance()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-emerald-700" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Balance Remaining</label>
-              <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-900">
-                GHS 0.00
-              </div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Balance Remaining</label>
+              <div id="stu-modal-balance" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-rose-600">GHS 0.00</div>
             </div>
           </div>
         </div>
 
-        <!-- Dedicated Canteen & Feeding Wallet Setup -->
-        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold uppercase tracking-wider text-amber-950"><i class="fa-solid fa-utensils mr-1.5 text-amber-600"></i>Canteen & Feeding Wallet Plan</label>
-            <span class="text-[11px] text-amber-800">Holidays skipped automatically</span>
+        <!-- Canteen Plan Setup -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80">
+          <div>
+            <label class="block text-[11px] font-bold text-amber-900 mb-1">Canteen Feeding Plan</label>
+            <select id="stu-canteen-plan" class="w-full px-3 py-2 rounded-xl border border-amber-200 text-xs font-semibold bg-white">
+              <option value="Daily">Daily Plan</option>
+              <option value="Weekly">Weekly Plan</option>
+              <option value="Monthly">Monthly Plan</option>
+              <option value="Exempt">Exempt (Own Food)</option>
+            </select>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Canteen Feeding Plan</label>
-              <select id="stu-canteen-plan" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white focus:outline-none focus:border-amber-600">
-                <option value="Daily">Daily Pay-As-You-Eat</option>
-                <option value="Weekly">Weekly Plan (Mon–Fri)</option>
-                <option value="Monthly">Monthly Plan</option>
-                <option value="Termly">Termly Lump Sum</option>
-                <option value="Exempt">Exempt (Brings Own Food)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Daily Meal Rate</label>
-              <input type="number" step="0.01" min="0" id="stu-canteen-daily-rate" value="15" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-600" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Canteen Credit Paid</label>
-              <input type="number" step="0.01" min="0" id="stu-canteen-credit" value="0" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm font-semibold bg-white focus:outline-none focus:border-amber-600" />
-            </div>
+          <div>
+            <label class="block text-[11px] font-bold text-amber-900 mb-1">Daily Meal Rate</label>
+            <input type="number" step="0.01" min="0" id="stu-canteen-daily-rate" class="w-full px-3 py-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-amber-900 mb-1">Canteen Credit Paid</label>
+            <input type="number" step="0.01" min="0" id="stu-canteen-credit" class="w-full px-3 py-2 rounded-xl border border-amber-200 text-xs font-bold bg-white" />
           </div>
         </div>
 
-        <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
-          <button type="button" onclick="closeModal('student-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold cursor-pointer">
-            Cancel
-          </button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm cursor-pointer">
-            <i class="fa-solid fa-check mr-1.5 text-amber-400"></i> Save Student Record
-          </button>
+        <div class="pt-2 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('student-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Save Student Record</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: RECORD NEW FEE PAYMENT ==================== -->
+  <!-- ==================== MODAL 2: RECORD FEE PAYMENT ==================== -->
   <div id="payment-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="bg-emerald-700 text-white px-6 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-            <i class="fa-solid fa-money-bill-wave"></i>
-          </div>
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-money-bill-wave text-lg"></i>
           <div>
-            <h3 class="font-display font-bold text-base">Record School Fee Payment</h3>
-            <p class="text-xs text-emerald-100">Auto-updates student ledger & generates receipt</p>
+            <h3 class="font-display font-bold text-base">Record Student Fee Payment</h3>
+            <p class="text-xs text-emerald-100">Instant ledger update &amp; printable school receipt</p>
           </div>
         </div>
         <button onclick="closeModal('payment-modal')" class="text-emerald-100 hover:text-white p-1.5 rounded-lg transition cursor-pointer">
@@ -1654,6 +1326,225 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 8: SMART BULK IMPORT STUDENTS (EXCEL / CSV) ==================== -->
+  <div id="bulk-import-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-indigo-950 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-file-import text-amber-400 text-lg"></i>
+          <div>
+            <h3 class="font-display font-bold text-base">Bulk Import Students from Smart Template</h3>
+            <p class="text-xs text-indigo-200">Auto-assigns IDs, applies class tuition fallbacks &amp; normalizes guardian phone numbers</p>
+          </div>
+        </div>
+        <button onclick="closeModal('bulk-import-modal')" class="text-indigo-200 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-xs text-slate-600 space-y-1">
+            <p class="font-bold text-slate-900">Step 1: Need the tailored spreadsheet for <span id="import-school-name" class="text-indigo-700">your school</span>?</p>
+            <p>Download the Smart Import Template pre-loaded with your exact grade names and fee rates.</p>
+          </div>
+          <button type="button" onclick="downloadSmartImportTemplate()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shrink-0 cursor-pointer">
+            <i class="fa-solid fa-download mr-1"></i> Download Template (.xlsx)
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Step 2: Select Completed Excel (.xlsx / .xls) or CSV File</label>
+          <input type="file" id="bulk-import-file-input" accept=".xlsx,.xls,.csv" onchange="handleSmartImportFileSelect(event)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs bg-white file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+        </div>
+
+        <!-- Validation Preview Table -->
+        <div id="bulk-import-preview-box" class="hidden space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span id="bulk-import-summary" class="font-bold text-emerald-700">0 valid student row(s) ready to import</span>
+            <span id="bulk-import-warnings" class="font-semibold text-amber-700"></span>
+          </div>
+          <div class="max-h-64 overflow-y-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 sticky top-0 text-[10px] font-bold uppercase text-slate-600">
+                <tr>
+                  <th class="py-2 px-3">Student ID</th>
+                  <th class="py-2 px-3">Full Name</th>
+                  <th class="py-2 px-3">Class</th>
+                  <th class="py-2 px-3">Guardian &amp; Phone</th>
+                  <th class="py-2 px-3 text-right">Term Bill</th>
+                  <th class="py-2 px-3 text-right">Opening Paid</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-import-preview-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2.5 border-t border-slate-100">
+          <button type="button" onclick="closeModal('bulk-import-modal')" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button id="bulk-import-commit-btn" type="button" disabled onclick="commitSmartBulkImport()" class="px-5 py-2 rounded-xl bg-indigo-600 disabled:opacity-40 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-check-double mr-1"></i> Commit &amp; Sync Students
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 9: SUPER-ADMIN MASTER SCHOOL SWITCHER ==================== -->
+  <div id="school-switcher-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-crown text-amber-400 text-lg"></i>
+          <div>
+            <h3 class="font-display font-bold text-base">Super-Admin Master School Portfolio</h3>
+            <p class="text-xs text-slate-400"><span id="modal-school-count">1 School</span> • <span id="modal-network-pupils">0 Pupils</span> across network</p>
+          </div>
+        </div>
+        <button onclick="closeModal('school-switcher-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-6 grid grid-cols-1 lg:grid-cols-5 gap-6 max-h-[80vh] overflow-y-auto">
+        <!-- Enrolled Schools List -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="font-display font-bold text-sm text-slate-900">Enrolled School Tenants</h4>
+          <div id="enrolled-schools-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <form onsubmit="updateMasterAdminPin(event)" class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700">Master Super-Admin PIN</label>
+              <input type="text" id="master-pin-setting-input" required class="mt-1 px-3 py-1.5 rounded-lg border border-slate-300 font-mono text-xs font-bold w-32" />
+            </div>
+            <button type="submit" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">Update Master PIN</button>
+          </form>
+        </div>
+
+        <!-- Onboard New School Form -->
+        <form onsubmit="enrollNewSchool(event)" class="lg:col-span-2 bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+          <h4 class="font-display font-bold text-sm text-slate-900">+ Onboard New School Tenant</h4>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">School Name *</label>
+            <input type="text" id="new-sch-name" oninput="autoGenerateSchoolSlug()" required placeholder="e.g. Royal Crown Academy" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">URL Slug *</label>
+              <input type="text" id="new-sch-slug" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ID Prefix *</label>
+              <input type="text" id="new-sch-prefix" maxlength="6" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono uppercase bg-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Currency *</label>
+              <input type="text" id="new-sch-currency" value="GHS" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono uppercase bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
+              <select id="new-sch-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                <option value="Active">Active</option>
+                <option value="Suspended">Suspended</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Address *</label>
+            <input type="text" id="new-sch-address" required placeholder="Accra - Ghana" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Contact Phone *</label>
+            <input type="text" id="new-sch-contact" required placeholder="+233 24 000 0000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Motto</label>
+            <input type="text" id="new-sch-motto" placeholder="Knowledge & Integrity" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Admin PIN</label>
+              <input type="text" id="new-sch-pin" value="1234" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bursar PIN</label>
+              <input type="text" id="new-sch-bursar-pin" value="2222" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-white" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input type="checkbox" id="new-sch-seed" class="rounded" /> Seed with sample demo students
+          </label>
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+            Launch School Tenant
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 10: SHARE ISOLATED SCHOOL LOGIN LINKS ==================== -->
+  <div id="share-school-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="share-school-title" class="font-display font-bold text-base">Wise Focus International School</h3>
+          <p class="text-xs text-slate-400">Dedicated isolated staff login links &amp; PINs</p>
+        </div>
+        <button onclick="closeModal('share-school-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-800">1. School Admin / Proprietor Link</span>
+            <span class="font-mono text-indigo-700 font-bold">PIN: <span id="share-admin-pin-display">1234</span></span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="share-admin-url" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" />
+            <button onclick="copyShareUrl('share-admin-url')" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Copy</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-bold text-slate-800">2. Bursar / Fee Desk Link</span>
+            <span class="font-mono text-emerald-700 font-bold">PIN: <span id="share-bursar-pin-display">2222</span></span>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="share-bursar-url" readonly class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono" />
+            <button onclick="copyShareUrl('share-bursar-url')" class="px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold cursor-pointer">Copy</button>
+          </div>
+        </div>
+        <button onclick="sendWhatsAppOnboarding()" class="w-full py-2.5 px-4 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-brands fa-whatsapp text-base"></i> Share Credentials via WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 11: FIREBASE CLOUD CONFIG ==================== -->
+  <div id="firebase-config-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Firebase Realtime Database Sync</h3>
+        <button onclick="closeModal('firebase-config-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600">Paste your Firebase Web App config JSON to sync multi-tenant school records across devices in real time.</p>
+        <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey":"...","databaseURL":"https://..."}' class="w-full p-3 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
+        <div class="flex justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="disconnectFirebase()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold cursor-pointer">Disconnect</button>
+          <button type="button" onclick="saveFirebaseConfig()" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Connect &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -1721,7 +1612,7 @@
             if (meta.masterPin) {
               localStorage.setItem('wfis_saas_master_pin', meta.masterPin);
             }
-            if (typeof window.syncSchoolBrandingUI === 'function') {
+            if (typeof window.syncSchoolBrandingUI === 'function' && window.appState) {
               window.syncSchoolBrandingUI();
             }
             const switcherModal = document.getElementById('school-switcher-modal');
@@ -1816,9 +1707,7 @@
       }
     };
 
-    window.addEventListener('DOMContentLoaded', () => {
-      window.CloudSync.initFromStorage();
-    });
+    window.CloudSync.initFromStorage();
   </script>
 
   <!-- ==================== MAIN APPLICATION LOGIC ==================== -->
@@ -2117,6 +2006,7 @@
       const suspendedView = document.getElementById('gate-suspended-view');
       const unlockForm = document.getElementById('gate-unlock-form');
       const roleBox = document.getElementById('gate-role-selector-box');
+      const masterSwitchBox = document.getElementById('gate-master-switch-box');
       const p = window.appState.profile;
 
       gateOverlay.classList.remove('hidden');
@@ -2143,16 +2033,28 @@
         document.getElementById('gate-pin-label').textContent = 'Master Super-Admin PIN';
         document.getElementById('gate-hint-text').innerHTML = 'Default Master PIN: <span class="font-mono font-bold text-slate-800">9999</span> (Customizable inside Master Console)';
         roleBox.classList.add('hidden');
+        if (masterSwitchBox) masterSwitchBox.classList.add('hidden');
       } else {
         document.getElementById('gate-badge').innerHTML = '<i class="fa-solid fa-lock"></i> Isolated School Tenant';
         document.getElementById('gate-title').textContent = p.name;
         document.getElementById('gate-subtitle').textContent = `${p.academicYear} • ${p.term}`;
         roleBox.classList.remove('hidden');
+        if (masterSwitchBox) masterSwitchBox.classList.remove('hidden');
         const radios = document.querySelectorAll('input[name="gate-role"]');
         radios.forEach(r => { r.checked = (r.value === window.appMode); });
         onGateRoleChange();
       }
       document.getElementById('gate-pin-input').value = '';
+    }
+
+    function enterMasterGateMode() {
+      window.isMasterMode = true;
+      window.appMode = 'admin';
+      try {
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (e) {}
+      configureSecurityGateUI();
     }
 
     function onGateRoleChange() {
@@ -2172,11 +2074,16 @@
       const entered = document.getElementById('gate-pin-input').value.trim();
       const p = window.appState.profile;
 
-      if (window.isMasterMode) {
-        if (entered !== getMasterPin()) {
-          showToast('Invalid Master Super-Admin PIN!', 'error');
-          return;
-        }
+      if (entered === getMasterPin()) {
+        window.isMasterMode = true;
+        window.appMode = 'admin';
+        try {
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        } catch (err) {}
+      } else if (window.isMasterMode) {
+        showToast('Invalid Master Super-Admin PIN!', 'error');
+        return;
       } else {
         const expectedPin = window.appMode === 'bursar' ? (p.bursarPin || '2222') : (p.pin || '1234');
         if (entered !== expectedPin) {
@@ -2512,6 +2419,12 @@
       document.getElementById('edit-teacher-top-btn').classList.toggle('hidden', isBursar);
       document.getElementById('restore-json-label').classList.toggle('hidden', isBursar);
       document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar);
+
+      // Bursar Guardrail: Prevent duplicate bulk imports unless Admin / Proprietor
+      const stuBulkBtn = document.getElementById('students-bulk-import-btn');
+      const expBulkBtn = document.getElementById('exports-bulk-import-btn');
+      if (stuBulkBtn) stuBulkBtn.classList.toggle('hidden', isBursar);
+      if (expBulkBtn) expBulkBtn.classList.toggle('hidden', isBursar);
 
       const settingsFbBtn = document.getElementById('settings-firebase-btn');
       if (settingsFbBtn) settingsFbBtn.classList.toggle('hidden', !window.isMasterMode);
@@ -3558,6 +3471,250 @@
       showToast('CSV file downloaded!');
     }
 
+    // =========================================================================
+    // SMART IMPORT TEMPLATE GENERATOR & BULK STUDENT IMPORTER
+    // =========================================================================
+    let pendingSmartImportRows = [];
+
+    function downloadSmartImportTemplate() {
+      const p = window.appState.profile;
+      const classes = window.appState.classes;
+      const sampleClass1 = classes[8] ? classes[8].name : (classes[0]?.name || 'Basic 4');
+      const sampleFee1 = classes[8] ? classes[8].defaultFee : (classes[0]?.defaultFee || 1550);
+      const sampleClass2 = classes[4] ? classes[4].name : (classes[0]?.name || 'KG 2');
+
+      const templateRows = [
+        {
+          'Full Name': 'Kwame Boateng Mensah',
+          'Gender': 'Male',
+          'Class / Grade': sampleClass1,
+          'Guardian Name': 'Mr. Kofi Mensah',
+          'Guardian Phone': '024 412 8890',
+          'Student ID': '',
+          'Date of Birth': '2016-04-12',
+          'Tuition Fee': sampleFee1,
+          'Books & Stationery': 250,
+          'School Uniforms': 180,
+          'Toiletries & PTA': 70,
+          'Bus / Other': 0,
+          'Amount Already Paid': 1000,
+          'Canteen Plan': 'Weekly',
+          'Canteen Credit Paid': 75
+        },
+        {
+          'Full Name': 'Abena Pokuaa Asante',
+          'Gender': 'Female',
+          'Class / Grade': sampleClass2,
+          'Guardian Name': 'Mrs. Akosua Asante',
+          'Guardian Phone': '055 890 1124',
+          'Student ID': '',
+          'Date of Birth': '2019-11-05',
+          'Tuition Fee': '',
+          'Books & Stationery': 150,
+          'School Uniforms': 0,
+          'Toiletries & PTA': 50,
+          'Bus / Other': 0,
+          'Amount Already Paid': 0,
+          'Canteen Plan': 'Daily',
+          'Canteen Credit Paid': 0
+        }
+      ];
+
+      if (typeof XLSX === 'undefined') {
+        const headers = Object.keys(templateRows[0]);
+        const csvLines = [
+          headers.join(','),
+          ...templateRows.map(r => headers.map(h => `"${r[h]}"`).join(','))
+        ];
+        const link = document.createElement('a');
+        link.setAttribute('href', encodeURI('data:text/csv;charset=utf-8,' + csvLines.join('\n')));
+        link.setAttribute('download', `${p.id}_Smart_Import_Template.csv`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast('Smart Import CSV Template downloaded!');
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const wsStudents = XLSX.utils.json_to_sheet(templateRows);
+      wsStudents['!cols'] = [
+        { wch: 24 }, { wch: 10 }, { wch: 18 }, { wch: 22 }, { wch: 16 },
+        { wch: 16 }, { wch: 14 }, { wch: 13 }, { wch: 18 }, { wch: 16 },
+        { wch: 16 }, { wch: 13 }, { wch: 19 }, { wch: 14 }, { wch: 18 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsStudents, 'Student Import Sheet');
+
+      const referenceRows = classes.map(c => ({
+        'Exact Class / Grade Name': c.name,
+        [`Standard Termly Tuition (${cur()})`]: Number(c.defaultFee),
+        'Assigned Form Teacher': c.teacherName
+      }));
+      const wsRef = XLSX.utils.json_to_sheet(referenceRows);
+      wsRef['!cols'] = [{ wch: 24 }, { wch: 26 }, { wch: 26 }];
+      XLSX.utils.book_append_sheet(wb, wsRef, 'Valid Classes & Tuition Rates');
+
+      XLSX.writeFile(wb, `${p.id}_Smart_Import_Template.xlsx`);
+      showToast(`Smart Import Template downloaded for ${p.name}!`);
+    }
+
+    function openBulkImportModal() {
+      if (!window.isMasterMode && window.appMode === 'bursar') {
+        showToast('Bulk Student Import requires School Administrator authorization.', 'error');
+        return;
+      }
+      pendingSmartImportRows = [];
+      document.getElementById('import-school-name').textContent = window.appState.profile.name;
+      document.getElementById('bulk-import-file-input').value = '';
+      document.getElementById('bulk-import-preview-box').classList.add('hidden');
+      document.getElementById('bulk-import-commit-btn').disabled = true;
+      openModal('bulk-import-modal');
+    }
+
+    function normalizeGuardianPhone(rawPhone) {
+      const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+      if (digits.length === 9 && !digits.startsWith('0')) return '0' + digits;
+      if (digits.startsWith('233') && digits.length === 12) return '0' + digits.slice(3);
+      return String(rawPhone || '').trim();
+    }
+
+    function handleSmartImportFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          if (typeof XLSX === 'undefined') {
+            showToast('Excel parser still loading. Please try again in a moment.', 'error');
+            return;
+          }
+          const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName], { defval: '' });
+
+          const classes = window.appState.classes;
+          const prefix = (window.appState.profile.prefix || 'WFIS').toUpperCase();
+          const year = new Date().getFullYear();
+          const today = new Date().toISOString().split('T')[0];
+          let seqCounter = window.appState.students.length + 1;
+          const usedIds = new Set(window.appState.students.map(s => s.id));
+
+          let fallbackClassCount = 0;
+          pendingSmartImportRows = [];
+
+          rawRows.forEach(row => {
+            const fullName = String(row['Full Name'] || row['Student Name'] || '').trim();
+            if (!fullName) return;
+
+            const rawGender = String(row['Gender'] || 'Male').trim().toLowerCase();
+            const gender = rawGender.startsWith('f') ? 'Female' : 'Male';
+
+            const rawClass = String(row['Class / Grade'] || row['Class'] || '').trim();
+            const matchedClass = classes.find(c => c.name.toLowerCase() === rawClass.toLowerCase()) || classes[0];
+            if (!classes.some(c => c.name.toLowerCase() === rawClass.toLowerCase())) {
+              fallbackClassCount++;
+            }
+
+            let assignedId = String(row['Student ID'] || '').trim();
+            if (!assignedId || usedIds.has(assignedId)) {
+              assignedId = `${prefix}-${year}-${String(seqCounter).padStart(3, '0')}`;
+              while (usedIds.has(assignedId)) {
+                seqCounter++;
+                assignedId = `${prefix}-${year}-${String(seqCounter).padStart(3, '0')}`;
+              }
+              seqCounter++;
+            }
+            usedIds.add(assignedId);
+
+            const tuitionRaw = row['Tuition Fee'];
+            const tuition = (tuitionRaw === '' || tuitionRaw === null || isNaN(Number(tuitionRaw)))
+              ? Number(matchedClass.defaultFee)
+              : Number(tuitionRaw);
+            const books = Number(row['Books & Stationery']) || 0;
+            const uniform = Number(row['School Uniforms']) || 0;
+            const toiletries = Number(row['Toiletries & PTA']) || 0;
+            const other = Number(row['Bus / Other']) || 0;
+            const totalDue = tuition + books + uniform + toiletries + other;
+            const feePaid = Number(row['Amount Already Paid']) || 0;
+
+            const rawPlan = String(row['Canteen Plan'] || 'Daily').trim();
+            const validPlans = ['Daily', 'Weekly', 'Monthly', 'Exempt'];
+            const canteenPlan = validPlans.find(p => p.toLowerCase() === rawPlan.toLowerCase()) || 'Daily';
+
+            pendingSmartImportRows.push({
+              id: assignedId,
+              name: fullName,
+              gender,
+              dob: String(row['Date of Birth'] || '').trim(),
+              className: matchedClass.name,
+              guardian: String(row['Guardian Name'] || 'Parent / Guardian').trim(),
+              phone: normalizeGuardianPhone(row['Guardian Phone']),
+              admissionDate: today,
+              canteenPlan,
+              canteenDailyRate: canteenPlan === 'Exempt' ? 0 : 15,
+              canteenPaid: Number(row['Canteen Credit Paid']) || 0,
+              canteenDaysBilled: [],
+              feeBreakdown: { tuition, books, uniform, toiletries, other },
+              feeDue: totalDue,
+              feePaid
+            });
+          });
+
+          const previewBox = document.getElementById('bulk-import-preview-box');
+          const previewBody = document.getElementById('bulk-import-preview-body');
+          previewBox.classList.remove('hidden');
+
+          document.getElementById('bulk-import-summary').textContent =
+            `${pendingSmartImportRows.length} valid student record(s) ready to import`;
+          document.getElementById('bulk-import-warnings').textContent =
+            fallbackClassCount > 0 ? `${fallbackClassCount} row(s) mapped to default class` : 'All class names matched cleanly';
+
+          previewBody.innerHTML = pendingSmartImportRows.map(s => `
+            <tr>
+              <td class="py-2 px-3 font-mono font-bold text-slate-900">${s.id}</td>
+              <td class="py-2 px-3 font-semibold text-slate-800">${s.name}</td>
+              <td class="py-2 px-3">${s.className}</td>
+              <td class="py-2 px-3">${s.guardian} (${s.phone || 'No phone'})</td>
+              <td class="py-2 px-3 text-right font-semibold">${cur()} ${formatMoney(s.feeDue)}</td>
+              <td class="py-2 px-3 text-right font-bold text-emerald-700">${cur()} ${formatMoney(s.feePaid)}</td>
+            </tr>
+          `).join('');
+
+          document.getElementById('bulk-import-commit-btn').disabled = pendingSmartImportRows.length === 0;
+        } catch (err) {
+          showToast('Unable to parse spreadsheet. Please use the Smart Import Template.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function commitSmartBulkImport() {
+      if (pendingSmartImportRows.length === 0) return;
+      const count = pendingSmartImportRows.length;
+
+      pendingSmartImportRows.forEach(stu => {
+        window.appState.students.push(stu);
+        if (stu.feePaid > 0) {
+          window.appState.payments.push({
+            receiptNo: generateNextReceiptNo(),
+            date: stu.admissionDate,
+            studentId: stu.id,
+            studentName: stu.name,
+            className: stu.className,
+            amount: stu.feePaid,
+            category: 'Tuition Fee',
+            method: 'Cash',
+            note: 'Opening Balance (Smart Template Import)'
+          });
+        }
+      });
+
+      pendingSmartImportRows = [];
+      closeModal('bulk-import-modal');
+      persistSchoolState();
+      showToast(`Successfully imported ${count} student(s) & synced to cloud!`);
+    }
+
     function downloadJSONBackup() {
       const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(window.appState, null, 2));
       const link = document.createElement('a');
@@ -3682,7 +3839,6 @@
 
       if (amount <= 0) return;
 
-      // Enforce Tier 4 Proprietor PIN automatically for Payroll or Fee Waivers
       if (module === '3. Staff & Daily Costs' || type === 'Fee Waiver') {
         requiredTier = 'Tier 4 (Proprietor PIN)';
       }
@@ -3758,7 +3914,6 @@
           v.status = 'Approved & Posted';
           v.approvedBy = approverLabel;
 
-          // If Fee Waiver, deduct approved waiver amount from student's termly bill
           if (v.type === 'Fee Waiver' && v.studentId) {
             const stu = window.appState.students.find(s => s.id === v.studentId);
             if (stu) {
