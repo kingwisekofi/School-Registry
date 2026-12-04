@@ -150,7 +150,7 @@
 
     <!-- Left Sidebar -->
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slate-950 text-slate-300 flex flex-col justify-between border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <div class="p-5 overflow-y-auto space-y-5">
+      <div class="p-5 overflow-y-auto space-y-4">
         <!-- Brand Header -->
         <div class="flex items-start justify-between gap-2 pb-4 border-b border-slate-800/80">
           <div class="min-w-0">
@@ -166,13 +166,22 @@
           </button>
         </div>
 
-        <!-- Term Badge -->
-        <div id="sidebar-term-badge" class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200">
-          <i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>2026/2027 • Term 1
+        <!-- Academic Period Switcher & Term Rollover Control -->
+        <div class="p-3 rounded-xl bg-slate-900/95 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <span><i class="fa-regular fa-calendar mr-1 text-amber-400"></i>Academic Period</span>
+            <span id="period-mode-pill" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">Active Term</span>
+          </div>
+          <select id="sidebar-period-selector" onchange="switchAcademicPeriod(this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+            <option value="ACTIVE">2026/2027 • Term 1 (Active)</option>
+          </select>
+          <button id="sidebar-rollover-btn" onclick="openTermRolloverModal()" class="w-full py-1.5 px-2.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/30 text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-forward-step"></i> Start New Term / Roll Over
+          </button>
         </div>
 
         <!-- Quick Primary Action -->
-        <button onclick="openPaymentModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
+        <button id="sidebar-quick-pay-btn" onclick="openPaymentModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 transition cursor-pointer">
           <i class="fa-solid fa-circle-plus"></i> Record Fee Payment
         </button>
 
@@ -225,6 +234,17 @@
 
     <!-- Main Content Column -->
     <div class="flex-1 flex flex-col min-w-0">
+      <!-- Historical Archived Term Read-Only Banner -->
+      <div id="historical-archive-banner" class="hidden bg-amber-950 text-amber-100 px-6 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-amber-700">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase">Read-Only Historical Archive</span>
+          <span>Viewing closed ledger for <strong id="archive-banner-period" class="text-white">2026/2027 • Term 1</strong>. Printing receipts &amp; Excel exports remain active.</span>
+        </div>
+        <button onclick="switchAcademicPeriod('ACTIVE')" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] cursor-pointer">
+          Return to Active Term &rarr;
+        </button>
+      </div>
+
       <!-- Super-Admin Top Banner -->
       <div id="super-admin-top-banner" class="hidden bg-indigo-950 text-indigo-100 px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-indigo-800">
         <div class="flex items-center gap-2">
@@ -384,7 +404,7 @@
               <button id="students-bulk-import-btn" onclick="openBulkImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
                 <i class="fa-solid fa-file-import text-indigo-600"></i> Bulk Import Excel/CSV
               </button>
-              <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+              <button id="students-enroll-btn" onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
                 <i class="fa-solid fa-user-plus text-amber-400"></i> Enroll Student
               </button>
             </div>
@@ -433,7 +453,7 @@
                 <option value="Bank Transfer">Bank Transfer</option>
               </select>
             </div>
-            <button onclick="openPaymentModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+            <button id="fees-record-btn" onclick="openPaymentModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer">
               <i class="fa-solid fa-plus"></i> Record New Payment
             </button>
           </div>
@@ -502,7 +522,7 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div id="canteen-action-controls" class="flex flex-wrap items-center gap-2">
               <button onclick="toggleCanteenHoliday()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
                 <i class="fa-solid fa-calendar-xmark mr-1 text-amber-600"></i> Toggle Holiday Skip
               </button>
@@ -578,7 +598,7 @@
                 <option value="Rejected">Rejected</option>
               </select>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div id="ops-action-controls" class="flex flex-wrap items-center gap-2">
               <button onclick="openOpsVoucherModal('Auxiliary Income')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer">
                 + Auxiliary Income
               </button>
@@ -859,7 +879,7 @@
         <!-- Itemized Termly Fee Schedule -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
           <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Itemized Termly Fee Schedule</p>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
             <div>
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Tuition</label>
               <input type="number" step="0.01" min="0" id="stu-fee-tuition" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
@@ -879,6 +899,10 @@
             <div>
               <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bus / Other</label>
               <input type="number" step="0.01" min="0" id="stu-fee-other" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-rose-700 mb-1">Prev. Arrears</label>
+              <input type="number" step="0.01" min="0" id="stu-fee-arrears" oninput="recalcStudentBillFromItems()" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-bold text-rose-700 bg-rose-50/40" />
             </div>
           </div>
 
@@ -979,6 +1003,7 @@
               <option value="Books & Stationery">Books & Stationery</option>
               <option value="School Uniforms">School Uniforms</option>
               <option value="Toiletries & PTA">Toiletries & PTA</option>
+              <option value="Previous Term Arrears">Previous Term Arrears</option>
               <option value="Bus / General Account">Bus / General Account</option>
             </select>
           </div>
@@ -1545,6 +1570,128 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 12: START NEW TERM / ROLLOVER WIZARD ==================== -->
+  <div id="term-rollover-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-forward-step text-amber-400 text-lg"></i>
+          <div>
+            <h3 class="font-display font-bold text-base">Close Current Term &amp; Roll Over to Next Term</h3>
+            <p class="text-xs text-slate-400">Archives closed books, carries forward arrears &amp; starts fresh termly billing</p>
+          </div>
+        </div>
+        <button onclick="closeModal('term-rollover-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form onsubmit="executeTermRollover(event)" class="p-6 space-y-5">
+        <!-- Current Closing Summary -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Closing &amp; Archiving Snapshot</span>
+            <span id="ro-closing-period-badge" class="px-2.5 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono text-xs font-bold">2026/2027 • Term 1</span>
+          </div>
+          <div class="grid grid-cols-3 gap-3 pt-1 text-xs">
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200/70">
+              <span class="text-slate-400 block">Active Pupils</span>
+              <span id="ro-summary-pupils" class="font-display font-extrabold text-base text-slate-900">0</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200/70">
+              <span class="text-slate-400 block">Receipts Archived</span>
+              <span id="ro-summary-receipts" class="font-display font-extrabold text-base text-emerald-700">0</span>
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-slate-200/70">
+              <span class="text-slate-400 block">Unpaid Arrears to Carry</span>
+              <span id="ro-summary-arrears" class="font-display font-extrabold text-base text-rose-600">GHS 0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next Academic Period Setup -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Next Academic Year *</label>
+            <input type="text" id="ro-next-year" required placeholder="e.g. 2026/2027" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Next Academic Term *</label>
+            <select id="ro-next-term" onchange="onRolloverNextTermChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold bg-white">
+              <option value="Term 1">Term 1</option>
+              <option value="Term 2">Term 2</option>
+              <option value="Term 3">Term 3</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Rollover Rules Checkboxes -->
+        <div class="space-y-2.5 p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200/80 text-xs">
+          <p class="font-extrabold uppercase tracking-wider text-indigo-950 text-[11px]">Automated Rollover Actions</p>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="ro-carry-arrears" checked class="mt-0.5 rounded text-indigo-600" />
+            <span><strong>Carry Forward Unpaid Fee Arrears &amp; Overpayment Credits:</strong> Automatically adds each pupil's closing balance as a <em>Previous Term Arrears</em> line item in the new term (and preserves any overpayment credit).</span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="ro-carry-canteen" checked class="mt-0.5 rounded text-indigo-600" />
+            <span><strong>Carry Forward Canteen Wallet Balances:</strong> Preserves each pupil's remaining prepaid canteen credit or unpaid canteen balance into the new term.</span>
+          </label>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" id="ro-promote-classes" class="mt-0.5 rounded text-indigo-600" />
+            <span><strong>Annual Class Promotion (New Academic Year):</strong> Promote every student up one grade level (e.g., Basic 4 &rarr; Basic 5). Graduating Basic 9 (JHS 3) pupils are archived as Alumni.</span>
+          </label>
+        </div>
+
+        <!-- Admin PIN Confirmation -->
+        <div id="ro-pin-container">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Confirm with School Admin PIN *</label>
+          <input type="password" id="ro-admin-pin" placeholder="Enter School Admin PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm" />
+        </div>
+
+        <div class="pt-3 flex justify-end gap-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('term-rollover-modal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer">
+            <i class="fa-solid fa-box-archive text-amber-400"></i> Archive Closed Term &amp; Launch New Term
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 13: PUPIL CUMULATIVE ALL-TERMS HISTORY DRAWER ==================== -->
+  <div id="student-history-modal" class="fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="hist-student-name" class="font-display font-bold text-base">Student Financial History</h3>
+          <p id="hist-student-sub" class="text-xs text-slate-400">Cumulative term-by-term billing &amp; payment audit</p>
+        </div>
+        <button onclick="closeModal('student-history-modal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+              <tr>
+                <th class="py-2.5 px-4">Academic Period</th>
+                <th class="py-2.5 px-3">Class</th>
+                <th class="py-2.5 px-3 text-right">Termly Billed</th>
+                <th class="py-2.5 px-3 text-right">Total Paid</th>
+                <th class="py-2.5 px-4 text-right">Closing Balance</th>
+              </tr>
+            </thead>
+            <tbody id="hist-terms-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="closeModal('student-history-modal')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Close History</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== FIREBASE V11 REALTIME SYNC BRIDGE ==================== -->
   <script type="module">
     import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
@@ -1659,7 +1806,8 @@
               students: remoteData.students || [],
               payments: remoteData.payments || [],
               canteenHolidays: remoteData.canteenHolidays || [],
-              operationsVouchers: remoteData.operationsVouchers || []
+              operationsVouchers: remoteData.operationsVouchers || [],
+              archivedTerms: remoteData.archivedTerms || []
             };
             localStorage.setItem(`wfis_tenant_${schoolId}`, JSON.stringify(window.appState));
 
@@ -1720,6 +1868,56 @@
     window.appMode = 'admin';
     window.currentSchoolId = DEFAULT_SCHOOL_ID;
     window.appState = null;
+    window.selectedPeriodKey = 'ACTIVE';
+
+    function getActiveViewSlice() {
+      if (!window.appState) return null;
+      if (window.selectedPeriodKey === 'ACTIVE') {
+        return {
+          isArchived: false,
+          periodLabel: `${window.appState.profile.academicYear} • ${window.appState.profile.term}`,
+          academicYear: window.appState.profile.academicYear,
+          term: window.appState.profile.term,
+          classes: window.appState.classes || [],
+          students: window.appState.students || [],
+          payments: window.appState.payments || [],
+          canteenHolidays: window.appState.canteenHolidays || [],
+          operationsVouchers: window.appState.operationsVouchers || []
+        };
+      }
+      const archives = Array.isArray(window.appState.archivedTerms) ? window.appState.archivedTerms : [];
+      const found = archives.find(a => a.archiveKey === window.selectedPeriodKey);
+      if (!found) {
+        window.selectedPeriodKey = 'ACTIVE';
+        return getActiveViewSlice();
+      }
+      return {
+        isArchived: true,
+        periodLabel: `${found.academicYear} • ${found.term}`,
+        academicYear: found.academicYear,
+        term: found.term,
+        classes: found.classes || window.appState.classes || [],
+        students: found.students || [],
+        payments: found.payments || [],
+        canteenHolidays: found.canteenHolidays || [],
+        operationsVouchers: found.operationsVouchers || []
+      };
+    }
+
+    function isReadOnlyArchive() {
+      return window.selectedPeriodKey !== 'ACTIVE';
+    }
+
+    function switchAcademicPeriod(periodKey) {
+      window.selectedPeriodKey = periodKey || 'ACTIVE';
+      refreshAllViews();
+      if (window.selectedPeriodKey === 'ACTIVE') {
+        showToast(`Returned to Active Term (${window.appState.profile.academicYear} • ${window.appState.profile.term})`);
+      } else {
+        const slice = getActiveViewSlice();
+        showToast(`Viewing Archived Records: ${slice.periodLabel} (Read-Only)`);
+      }
+    }
 
     function getMasterPin() {
       return localStorage.getItem(MASTER_PIN_KEY) || '9999';
@@ -1762,7 +1960,9 @@
 
     function generateNextReceiptNo() {
       const year = new Date().getFullYear();
-      const num = 1001 + window.appState.payments.length;
+      const archives = Array.isArray(window.appState.archivedTerms) ? window.appState.archivedTerms : [];
+      const archivedCount = archives.reduce((sum, a) => sum + (Array.isArray(a.payments) ? a.payments.length : 0), 0);
+      const num = 1001 + archivedCount + window.appState.payments.length;
       return `REC-${year}-${num}`;
     }
 
@@ -1878,7 +2078,7 @@
     function buildSeedDataForSchool(profile, withSampleStudents = true) {
       const classes = getDefaultClasses();
       if (!withSampleStudents) {
-        return { profile, classes, students: [], payments: [], canteenHolidays: [], operationsVouchers: [] };
+        return { profile, classes, students: [], payments: [], canteenHolidays: [], operationsVouchers: [], archivedTerms: [] };
       }
       const pfx = (profile.prefix || 'WFIS').toUpperCase();
       const yr = new Date().getFullYear();
@@ -1903,7 +2103,7 @@
         { voucherNo: `VCH-${yr}-003`, date: `${yr}-09-05`, type: 'Expenditure', module: '3. Staff & Daily Costs', initiator: 'Bursar / Accounts Desk', description: 'Monthly Staff Payroll & SSNIT Contribution Batch', amount: 14500, requiredTier: 'Tier 4 (Proprietor PIN)', status: 'Pending Tier 2 (Headteacher)', approvedBy: '' },
         { voucherNo: `VCH-${yr}-004`, date: `${yr}-09-06`, type: 'Auxiliary Income', module: '5. Events & Adjustments', initiator: 'Bursar / Accounts Desk', description: 'Weekend PTA Hall Rental & Science Excursion Levy', amount: 1200, requiredTier: 'Tier 3 (Bursar Routine)', status: 'Approved & Posted', approvedBy: 'Bursar / Accounts Desk' }
       ];
-      return { profile, classes, students, payments, canteenHolidays: [], operationsVouchers };
+      return { profile, classes, students, payments, canteenHolidays: [], operationsVouchers, archivedTerms: [] };
     }
 
     function getTenantsIndex() {
@@ -1941,6 +2141,7 @@
           if (parsed && parsed.profile) {
             if (!Array.isArray(parsed.canteenHolidays)) parsed.canteenHolidays = [];
             if (!Array.isArray(parsed.operationsVouchers)) parsed.operationsVouchers = [];
+            if (!Array.isArray(parsed.archivedTerms)) parsed.archivedTerms = [];
             return parsed;
           }
         } catch (e) {}
@@ -2178,6 +2379,7 @@
     function switchMasterActiveSchool(schoolId) {
       if (!window.isMasterMode) return;
       window.currentSchoolId = schoolId;
+      window.selectedPeriodKey = 'ACTIVE';
       window.appState = loadTenantState(schoolId);
       if (window.CloudSync && window.CloudSync.isConnected) {
         window.CloudSync.subscribeToSchool(schoolId);
@@ -2378,19 +2580,45 @@
     // =========================================================================
     function syncSchoolBrandingUI() {
       const p = window.appState.profile;
+      const slice = getActiveViewSlice();
+      const archived = isReadOnlyArchive();
       const index = getTenantsIndex();
       const isBursar = !window.isMasterMode && window.appMode === 'bursar';
 
       document.title = `${p.name} | School Registry & Fee Portal`;
       document.getElementById('sidebar-school-name').textContent = p.name;
       document.getElementById('sidebar-school-slug').textContent = p.id;
-      document.getElementById('sidebar-term-badge').innerHTML = `<i class="fa-regular fa-calendar mr-1.5 text-amber-400"></i>${p.academicYear} • ${p.term}`;
       document.getElementById('sidebar-mode-badge').textContent = window.isMasterMode ? 'Super Admin' : (isBursar ? 'Bursar Desk' : 'School Admin');
       document.getElementById('sidebar-motto').textContent = `"${p.motto}"`;
       document.getElementById('sidebar-tenant-count').textContent = index.length;
 
+      // Populate Academic Period Switcher
+      const periodSelect = document.getElementById('sidebar-period-selector');
+      if (periodSelect) {
+        const archives = Array.isArray(window.appState.archivedTerms) ? window.appState.archivedTerms : [];
+        let opts = `<option value="ACTIVE">${p.academicYear} • ${p.term} (Active)</option>`;
+        [...archives].reverse().forEach(a => {
+          opts += `<option value="${a.archiveKey}">${a.academicYear} • ${a.term} (Archived)</option>`;
+        });
+        periodSelect.innerHTML = opts;
+        periodSelect.value = window.selectedPeriodKey;
+      }
+
+      const modePill = document.getElementById('period-mode-pill');
+      if (modePill) {
+        modePill.textContent = archived ? 'Archived' : 'Active Term';
+        modePill.className = archived
+          ? 'px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300'
+          : 'px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400';
+      }
+
+      document.getElementById('historical-archive-banner').classList.toggle('hidden', !archived);
+      if (archived) {
+        document.getElementById('archive-banner-period').textContent = slice.periodLabel;
+      }
+
       document.getElementById('mobile-school-name').textContent = p.name;
-      document.getElementById('mobile-school-sub').textContent = `${p.academicYear} • ${p.term}`;
+      document.getElementById('mobile-school-sub').textContent = slice.periodLabel;
 
       document.getElementById('master-portfolio-btn').classList.toggle('hidden', !window.isMasterMode);
       document.getElementById('mobile-master-btn').classList.toggle('hidden', !window.isMasterMode);
@@ -2408,23 +2636,27 @@
         topBadge.innerHTML = `<i class="fa-solid fa-lock text-emerald-600"></i> Isolated Tenant • ${isBursar ? 'Bursar Role' : 'Admin Role'}`;
       }
 
-      document.getElementById('nav-settings').classList.toggle('hidden', isBursar);
-      if (isBursar) {
-        const settingsTab = document.getElementById('tab-settings');
-        if (settingsTab && !settingsTab.classList.contains('hidden')) {
-          switchTab('dashboard');
-        }
+      // Hide mutation buttons when viewing an archived term or restricted by Bursar role
+      document.getElementById('sidebar-rollover-btn').classList.toggle('hidden', isBursar || archived);
+      document.getElementById('sidebar-quick-pay-btn').classList.toggle('hidden', archived);
+      document.getElementById('students-enroll-btn').classList.toggle('hidden', archived);
+      document.getElementById('fees-record-btn').classList.toggle('hidden', archived);
+      document.getElementById('canteen-action-controls').classList.toggle('hidden', archived);
+      document.getElementById('ops-action-controls').classList.toggle('hidden', archived);
+
+      document.getElementById('nav-settings').classList.toggle('hidden', isBursar || archived);
+      if ((isBursar || archived) && !document.getElementById('tab-settings').classList.contains('hidden')) {
+        switchTab('dashboard');
       }
       document.getElementById('topbar-share-btn').classList.toggle('hidden', isBursar);
-      document.getElementById('edit-teacher-top-btn').classList.toggle('hidden', isBursar);
-      document.getElementById('restore-json-label').classList.toggle('hidden', isBursar);
-      document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar);
+      document.getElementById('edit-teacher-top-btn').classList.toggle('hidden', isBursar || archived);
+      document.getElementById('restore-json-label').classList.toggle('hidden', isBursar || archived);
+      document.getElementById('destructive-data-controls').classList.toggle('hidden', isBursar || archived);
 
-      // Bursar Guardrail: Prevent duplicate bulk imports unless Admin / Proprietor
       const stuBulkBtn = document.getElementById('students-bulk-import-btn');
       const expBulkBtn = document.getElementById('exports-bulk-import-btn');
-      if (stuBulkBtn) stuBulkBtn.classList.toggle('hidden', isBursar);
-      if (expBulkBtn) expBulkBtn.classList.toggle('hidden', isBursar);
+      if (stuBulkBtn) stuBulkBtn.classList.toggle('hidden', isBursar || archived);
+      if (expBulkBtn) expBulkBtn.classList.toggle('hidden', isBursar || archived);
 
       const settingsFbBtn = document.getElementById('settings-firebase-btn');
       if (settingsFbBtn) settingsFbBtn.classList.toggle('hidden', !window.isMasterMode);
@@ -2443,7 +2675,8 @@
     }
 
     function renderDashboard() {
-      const students = window.appState.students;
+      const slice = getActiveViewSlice();
+      const students = slice.students;
       const currency = cur();
       const totalStudents = students.length;
       const boys = students.filter(s => s.gender === 'Male').length;
@@ -2479,9 +2712,9 @@
       document.getElementById('dash-owing-badge').textContent = `${owingStudentsCount} Owing`;
 
       const recentTbody = document.getElementById('dashboard-recent-payments');
-      const recentPayments = [...window.appState.payments].slice(-6).reverse();
+      const recentPayments = [...slice.payments].slice(-6).reverse();
       if (recentPayments.length === 0) {
-        recentTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No fee payments recorded yet for this school.</td></tr>`;
+        recentTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">No fee payments recorded yet for this period.</td></tr>`;
       } else {
         recentTbody.innerHTML = recentPayments.map(p => `
           <tr class="hover:bg-slate-50/80 transition">
@@ -2506,7 +2739,7 @@
       }
 
       const breakdownEl = document.getElementById('dashboard-class-breakdown');
-      const classesList = window.appState.classes;
+      const classesList = slice.classes;
       const activeClasses = classesList.map(g => {
         const count = students.filter(s => s.className === g.name).length;
         return { name: g.name, count };
@@ -2530,10 +2763,10 @@
     }
 
     // =========================================================================
-    // MASTER STUDENT REGISTRY CRUD & WHATSAPP FEE REMINDERS
+    // MASTER STUDENT REGISTRY CRUD, ALL-TERMS HISTORY & WHATSAPP FEE REMINDERS
     // =========================================================================
     function populateClassDropdowns() {
-      const classesList = window.appState.classes;
+      const classesList = getActiveViewSlice().classes;
       const optionsHTML = classesList.map(g => `<option value="${g.name}">${g.name}</option>`).join('');
       document.getElementById('stu-class').innerHTML = optionsHTML;
       document.getElementById('tch-class').innerHTML = optionsHTML;
@@ -2543,8 +2776,63 @@
       document.getElementById('student-class-filter').value = currentFilter;
     }
 
+    function openStudentHistoryModal(studentId) {
+      const archives = Array.isArray(window.appState.archivedTerms) ? window.appState.archivedTerms : [];
+      const activeProfile = window.appState.profile;
+      const historyRows = [];
+
+      archives.forEach(arch => {
+        const found = (arch.students || []).find(s => s.id === studentId);
+        if (found) {
+          const st = getFeeStatus(found);
+          historyRows.push({
+            period: `${arch.academicYear} • ${arch.term} (Archived)`,
+            className: found.className,
+            billed: Number(found.feeDue) || 0,
+            paid: Number(found.feePaid) || 0,
+            balance: st.balance,
+            isCurrent: false
+          });
+        }
+      });
+
+      const currentStu = (window.appState.students || []).find(s => s.id === studentId);
+      if (currentStu) {
+        const st = getFeeStatus(currentStu);
+        historyRows.push({
+          period: `${activeProfile.academicYear} • ${activeProfile.term} (Active)`,
+          className: currentStu.className,
+          billed: Number(currentStu.feeDue) || 0,
+          paid: Number(currentStu.feePaid) || 0,
+          balance: st.balance,
+          isCurrent: true
+        });
+      }
+
+      const targetStu = currentStu || (archives[archives.length - 1]?.students || []).find(s => s.id === studentId);
+      document.getElementById('hist-student-name').textContent = targetStu ? `${targetStu.name} (${targetStu.id})` : studentId;
+      document.getElementById('hist-student-sub').textContent = `All recorded academic terms across ${activeProfile.name}`;
+
+      const tbody = document.getElementById('hist-terms-tbody');
+      if (historyRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No historical records found.</td></tr>`;
+      } else {
+        tbody.innerHTML = historyRows.map(r => `
+          <tr class="${r.isCurrent ? 'bg-emerald-50/40 font-semibold' : ''}">
+            <td class="py-2.5 px-4 text-slate-900">${r.period}</td>
+            <td class="py-2.5 px-3">${r.className}</td>
+            <td class="py-2.5 px-3 text-right">${cur()} ${formatMoney(r.billed)}</td>
+            <td class="py-2.5 px-3 text-right text-emerald-700">${cur()} ${formatMoney(r.paid)}</td>
+            <td class="py-2.5 px-4 text-right font-bold ${r.balance > 0 ? 'text-rose-600' : 'text-slate-500'}">${cur()} ${formatMoney(r.balance)}</td>
+          </tr>
+        `).join('');
+      }
+      openModal('student-history-modal');
+    }
+
     function sendWhatsAppFeeReminder(studentId) {
-      const s = window.appState.students.find(item => item.id === studentId);
+      const slice = getActiveViewSlice();
+      const s = slice.students.find(item => item.id === studentId);
       if (!s) return;
       const p = window.appState.profile;
       const status = getFeeStatus(s);
@@ -2552,34 +2840,47 @@
       const cleanPhone = s.phone.replace(/[^0-9]/g, '');
       const waPhone = cleanPhone.startsWith('0') ? '233' + cleanPhone.slice(1) : cleanPhone;
       const itemLines = [
+        b.arrears > 0 ? `• Previous Term Arrears: ${cur()} ${formatMoney(b.arrears)}` : '',
         `• Tuition: ${cur()} ${formatMoney(b.tuition)}`,
         b.books > 0 ? `• Books & Stationery: ${cur()} ${formatMoney(b.books)}` : '',
         b.uniform > 0 ? `• Uniforms: ${cur()} ${formatMoney(b.uniform)}` : '',
         b.toiletries > 0 ? `• Toiletries & PTA: ${cur()} ${formatMoney(b.toiletries)}` : '',
         b.other > 0 ? `• Bus/Other: ${cur()} ${formatMoney(b.other)}` : ''
       ].filter(Boolean).join('\n');
-      const text = `Dear ${s.guardian},\n\nGreetings from *${p.name}* (${p.academicYear}, ${p.term}).\n\nItemized fee statement for *${s.name}* (${s.id} - ${s.className}):\n${itemLines}\n\n*Total Termly Bill:* ${cur()} ${formatMoney(s.feeDue)}\n*Paid to Date:* ${cur()} ${formatMoney(s.feePaid)}\n*Outstanding Balance: ${cur()} ${formatMoney(status.balance)}*\n\nThank you for your continued partnership.\n_${p.name} Bursar Office_`;
+      const text = `Dear ${s.guardian},\n\nGreetings from *${p.name}* (${slice.academicYear}, ${slice.term}).\n\nItemized fee statement for *${s.name}* (${s.id} - ${s.className}):\n${itemLines}\n\n*Total Termly Bill:* ${cur()} ${formatMoney(s.feeDue)}\n*Paid to Date:* ${cur()} ${formatMoney(s.feePaid)}\n*Outstanding Balance: ${cur()} ${formatMoney(status.balance)}*\n\nThank you for your continued partnership.\n_${p.name} Bursar Office_`;
       window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank');
     }
 
     function getStudentFeeBreakdown(s) {
-      if (s.feeBreakdown) return s.feeBreakdown;
+      if (s.feeBreakdown) {
+        return {
+          tuition: Number(s.feeBreakdown.tuition) || 0,
+          books: Number(s.feeBreakdown.books) || 0,
+          uniform: Number(s.feeBreakdown.uniform) || 0,
+          toiletries: Number(s.feeBreakdown.toiletries) || 0,
+          other: Number(s.feeBreakdown.other) || 0,
+          arrears: Number(s.feeBreakdown.arrears) || 0
+        };
+      }
       return {
         tuition: Number(s.feeDue) || 0,
         books: 0,
         uniform: 0,
         toiletries: 0,
-        other: 0
+        other: 0,
+        arrears: 0
       };
     }
 
     function renderStudentsTable() {
+      const slice = getActiveViewSlice();
+      const archived = isReadOnlyArchive();
       const search = document.getElementById('student-search').value.trim().toLowerCase();
       const classFilter = document.getElementById('student-class-filter').value;
       const statusFilter = document.getElementById('student-status-filter').value;
       const currency = cur();
 
-      const filtered = window.appState.students.filter(s => {
+      const filtered = slice.students.filter(s => {
         const st = getFeeStatus(s);
         const matchesSearch =
           s.id.toLowerCase().includes(search) ||
@@ -2604,11 +2905,12 @@
       tbody.innerHTML = filtered.map(s => {
         const status = getFeeStatus(s);
         const w = getStudentCanteenWallet(s);
+        const b = getStudentFeeBreakdown(s);
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-3.5 px-4 font-mono text-xs font-bold text-slate-900 whitespace-nowrap">${s.id}</td>
             <td class="py-3.5 px-4">
-              <p class="font-bold text-slate-900 text-xs">${s.name}</p>
+              <button onclick="openStudentHistoryModal('${s.id}')" title="View All-Terms Financial History" class="font-bold text-slate-900 hover:text-indigo-700 underline decoration-slate-300 text-xs text-left cursor-pointer">${s.name}</button>
               <p class="text-[11px] text-slate-500">${s.gender} • Canteen: <span class="font-semibold text-amber-700">${w.plan}</span></p>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">
@@ -2620,7 +2922,7 @@
             </td>
             <td class="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
               <span>${currency} ${formatMoney(s.feeDue)}</span>
-              ${s.feeBreakdown && (s.feeBreakdown.books || s.feeBreakdown.uniform || s.feeBreakdown.toiletries || s.feeBreakdown.other) ? `<span class="block text-[10px] text-amber-700 font-semibold">Incl. Books/Uniform/Extras</span>` : ''}
+              ${b.arrears > 0 ? `<span class="block text-[10px] text-rose-600 font-bold">Incl. ${currency} ${formatMoney(b.arrears)} Arrears</span>` : ''}
             </td>
             <td class="py-3.5 px-4 text-right font-semibold text-emerald-700 whitespace-nowrap">${currency} ${formatMoney(s.feePaid)}</td>
             <td class="py-3.5 px-4 text-right font-bold ${status.balance > 0 ? 'text-rose-600' : 'text-slate-400'} whitespace-nowrap">
@@ -2633,19 +2935,26 @@
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                <button onclick="openPaymentModal('${s.id}')" title="Record Fee Payment" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer">
-                  <i class="fa-solid fa-money-bill-wave text-xs"></i>
+                <button onclick="openStudentHistoryModal('${s.id}')" title="All-Terms Financial History" class="p-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer">
+                  <i class="fa-solid fa-clock-rotate-left text-xs"></i>
                 </button>
+                ${archived ? '' : `
+                  <button onclick="openPaymentModal('${s.id}')" title="Record Fee Payment" class="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition cursor-pointer">
+                    <i class="fa-solid fa-money-bill-wave text-xs"></i>
+                  </button>
+                `}
                 <button onclick="sendWhatsAppFeeReminder('${s.id}')" title="Send WhatsApp Fee Statement" class="p-2 rounded-lg bg-green-50 hover:bg-green-100 text-green-700 transition cursor-pointer">
                   <i class="fa-brands fa-whatsapp text-xs"></i>
                 </button>
-                <button onclick="openStudentModal('${s.id}')" title="Edit Student" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
-                  <i class="fa-solid fa-pen-to-square text-xs"></i>
-                </button>
-                ${(!window.isMasterMode && window.appMode === 'bursar') ? '' : `
-                  <button onclick="confirmDeleteStudent('${s.id}')" title="Delete Student" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer">
-                    <i class="fa-solid fa-trash-can text-xs"></i>
+                ${archived ? '' : `
+                  <button onclick="openStudentModal('${s.id}')" title="Edit Student" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square text-xs"></i>
                   </button>
+                  ${(!window.isMasterMode && window.appMode === 'bursar') ? '' : `
+                    <button onclick="confirmDeleteStudent('${s.id}')" title="Delete Student" class="p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition cursor-pointer">
+                      <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                  `}
                 `}
               </div>
             </td>
@@ -2655,6 +2964,7 @@
     }
 
     function openStudentModal(studentId = null) {
+      if (isReadOnlyArchive()) return;
       const form = document.getElementById('student-form');
       form.reset();
       document.getElementById('student-modal-school-sub').textContent = `${window.appState.profile.name} Admissions`;
@@ -2678,6 +2988,7 @@
         document.getElementById('stu-fee-uniform').value = b.uniform;
         document.getElementById('stu-fee-toiletries').value = b.toiletries;
         document.getElementById('stu-fee-other').value = b.other;
+        document.getElementById('stu-fee-arrears').value = b.arrears;
         document.getElementById('stu-canteen-plan').value = s.canteenPlan || 'Daily';
         document.getElementById('stu-canteen-daily-rate').value = s.canteenDailyRate ?? 15;
         document.getElementById('stu-canteen-credit').value = s.canteenPaid ?? 0;
@@ -2693,6 +3004,7 @@
         document.getElementById('stu-fee-uniform').value = 0;
         document.getElementById('stu-fee-toiletries').value = 0;
         document.getElementById('stu-fee-other').value = 0;
+        document.getElementById('stu-fee-arrears').value = 0;
         document.getElementById('stu-canteen-plan').value = 'Daily';
         document.getElementById('stu-canteen-daily-rate').value = 15;
         document.getElementById('stu-canteen-credit').value = 0;
@@ -2718,7 +3030,8 @@
       const uniform = parseFloat(document.getElementById('stu-fee-uniform').value) || 0;
       const toiletries = parseFloat(document.getElementById('stu-fee-toiletries').value) || 0;
       const other = parseFloat(document.getElementById('stu-fee-other').value) || 0;
-      const total = tuition + books + uniform + toiletries + other;
+      const arrears = parseFloat(document.getElementById('stu-fee-arrears').value) || 0;
+      const total = tuition + books + uniform + toiletries + other + arrears;
       document.getElementById('stu-fee-due').value = total.toFixed(2);
       updateStudentModalBalance();
     }
@@ -2734,15 +3047,17 @@
 
     function saveStudent(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       const editId = document.getElementById('stu-edit-id').value;
       const feeBreakdown = {
         tuition: parseFloat(document.getElementById('stu-fee-tuition').value) || 0,
         books: parseFloat(document.getElementById('stu-fee-books').value) || 0,
         uniform: parseFloat(document.getElementById('stu-fee-uniform').value) || 0,
         toiletries: parseFloat(document.getElementById('stu-fee-toiletries').value) || 0,
-        other: parseFloat(document.getElementById('stu-fee-other').value) || 0
+        other: parseFloat(document.getElementById('stu-fee-other').value) || 0,
+        arrears: parseFloat(document.getElementById('stu-fee-arrears').value) || 0
       };
-      const totalDue = feeBreakdown.tuition + feeBreakdown.books + feeBreakdown.uniform + feeBreakdown.toiletries + feeBreakdown.other;
+      const totalDue = feeBreakdown.tuition + feeBreakdown.books + feeBreakdown.uniform + feeBreakdown.toiletries + feeBreakdown.other + feeBreakdown.arrears;
       const existingStu = editId ? window.appState.students.find(s => s.id === editId) : null;
 
       const studentObj = {
@@ -2790,6 +3105,7 @@
     }
 
     function confirmDeleteStudent(studentId) {
+      if (isReadOnlyArchive()) return;
       if (!window.isMasterMode && window.appMode === 'bursar') {
         showToast('Bursar role cannot delete student records.', 'error');
         return;
@@ -2811,11 +3127,12 @@
     // FEE LEDGER & OFFICIAL PRINTABLE SCHOOL RECEIPT GENERATOR
     // =========================================================================
     function renderFeeLedger() {
+      const slice = getActiveViewSlice();
       const search = document.getElementById('fee-search').value.trim().toLowerCase();
       const methodFilter = document.getElementById('fee-method-filter').value;
       const currency = cur();
 
-      const filtered = [...window.appState.payments].reverse().filter(p => {
+      const filtered = [...slice.payments].reverse().filter(p => {
         const matchesSearch =
           p.receiptNo.toLowerCase().includes(search) ||
           p.studentName.toLowerCase().includes(search) ||
@@ -2827,7 +3144,7 @@
 
       const tbody = document.getElementById('fee-ledger-body');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">No payment transactions recorded yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">No payment transactions recorded yet for this period.</td></tr>`;
         return;
       }
 
@@ -2855,6 +3172,7 @@
     }
 
     function openPaymentModal(preselectedStudentId = null) {
+      if (isReadOnlyArchive()) return;
       if (window.appState.students.length === 0) {
         showToast('Please enroll a student first before recording payments.', 'error');
         return;
@@ -2887,6 +3205,7 @@
 
     function submitPayment(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       const studentId = document.getElementById('pay-student-id').value;
       const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
       const date = document.getElementById('pay-date').value;
@@ -2919,12 +3238,13 @@
     }
 
     function viewReceipt(receiptNo) {
-      const payment = window.appState.payments.find(p => p.receiptNo === receiptNo);
+      const slice = getActiveViewSlice();
+      const payment = slice.payments.find(p => p.receiptNo === receiptNo);
       if (!payment) return;
 
       const p = window.appState.profile;
       const currency = cur();
-      const student = window.appState.students.find(s => s.id === payment.studentId);
+      const student = slice.students.find(s => s.id === payment.studentId);
       const totalBilled = student ? Number(student.feeDue) : payment.amount;
       const cumulativePaid = student ? Number(student.feePaid) : payment.amount;
       const balanceRemaining = Math.max(0, totalBilled - cumulativePaid);
@@ -2933,7 +3253,7 @@
       document.getElementById('rec-school-address').textContent = `${p.address} • Tel: ${p.contact}`;
       document.getElementById('rec-school-motto').textContent = `Motto: ${p.motto}`;
       document.getElementById('rec-footer-school').textContent = p.name;
-      document.getElementById('rec-academic-term').textContent = `${p.academicYear} – ${p.term}`;
+      document.getElementById('rec-academic-term').textContent = `${slice.academicYear} – ${slice.term}`;
 
       document.getElementById('rec-number').textContent = payment.receiptNo;
       document.getElementById('rec-date').textContent = payment.date;
@@ -2946,6 +3266,7 @@
       if (itemsBox && student) {
         const b = getStudentFeeBreakdown(student);
         const rows = [
+          ['Previous Term Arrears Carried Forward', b.arrears],
           ['Tuition Fee', b.tuition],
           ['Books & Stationery', b.books],
           ['School Uniforms', b.uniform],
@@ -2968,10 +3289,7 @@
     // CANTEEN & FEEDING WALLET (DAILY / WEEKLY / MONTHLY + HOLIDAY SKIP + FRIDAY REMINDERS)
     // =========================================================================
     function getCanteenHolidays() {
-      if (!Array.isArray(window.appState.canteenHolidays)) {
-        window.appState.canteenHolidays = [];
-      }
-      return window.appState.canteenHolidays;
+      return getActiveViewSlice().canteenHolidays;
     }
 
     function getStudentCanteenWallet(s) {
@@ -2985,9 +3303,11 @@
     }
 
     function toggleCanteenHoliday() {
+      if (isReadOnlyArchive()) return;
       const dateInput = document.getElementById('canteen-active-date');
       const targetDate = dateInput.value || new Date().toISOString().split('T')[0];
-      const holidays = getCanteenHolidays();
+      if (!Array.isArray(window.appState.canteenHolidays)) window.appState.canteenHolidays = [];
+      const holidays = window.appState.canteenHolidays;
       const idx = holidays.indexOf(targetDate);
       if (idx === -1) {
         holidays.push(targetDate);
@@ -3005,6 +3325,7 @@
     }
 
     function toggleSingleStudentMeal(studentId) {
+      if (isReadOnlyArchive()) return;
       const targetDate = document.getElementById('canteen-active-date').value || new Date().toISOString().split('T')[0];
       if (getCanteenHolidays().includes(targetDate)) {
         showToast('Cannot bill meals on a Public Holiday / No-Feeding Day.', 'error');
@@ -3029,6 +3350,7 @@
     }
 
     function chargeAllPresentForDate() {
+      if (isReadOnlyArchive()) return;
       const targetDate = document.getElementById('canteen-active-date').value || new Date().toISOString().split('T')[0];
       if (getCanteenHolidays().includes(targetDate)) {
         showToast('This date is marked as a Holiday — no meals billed.', 'error');
@@ -3049,7 +3371,8 @@
     }
 
     function sendFridayCanteenReminder(studentId) {
-      const s = window.appState.students.find(item => item.id === studentId);
+      const slice = getActiveViewSlice();
+      const s = slice.students.find(item => item.id === studentId);
       if (!s) return;
       const p = window.appState.profile;
       const w = getStudentCanteenWallet(s);
@@ -3061,6 +3384,7 @@
     }
 
     function openCanteenTopupModal(preselectedId = null) {
+      if (isReadOnlyArchive()) return;
       if (window.appState.students.length === 0) {
         showToast('Enroll a student first.', 'error');
         return;
@@ -3100,6 +3424,7 @@
 
     function submitCanteenTopup(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       const id = document.getElementById('ct-student-id').value;
       const amount = parseFloat(document.getElementById('ct-amount').value) || 0;
       const method = document.getElementById('ct-method').value;
@@ -3125,11 +3450,13 @@
     }
 
     function renderCanteenTab() {
+      const slice = getActiveViewSlice();
+      const archived = isReadOnlyArchive();
       const dateInput = document.getElementById('canteen-active-date');
       if (!dateInput) return;
       if (!dateInput.value) dateInput.value = new Date().toISOString().split('T')[0];
       const targetDate = dateInput.value;
-      const isHoliday = getCanteenHolidays().includes(targetDate);
+      const isHoliday = slice.canteenHolidays.includes(targetDate);
 
       document.getElementById('canteen-holiday-banner').classList.toggle('hidden', !isHoliday);
       document.getElementById('canteen-charge-day-btn').disabled = isHoliday;
@@ -3140,7 +3467,7 @@
       let totalArrears = 0;
       let owingCount = 0;
 
-      window.appState.students.forEach(s => {
+      slice.students.forEach(s => {
         const w = getStudentCanteenWallet(s);
         if (w.plan !== 'Exempt') subscribers++;
         if (w.balance > 0) totalCredit += w.balance;
@@ -3156,7 +3483,7 @@
       document.getElementById('canteen-kpi-owing-count').textContent = `${owingCount} pupil(s) ready for Friday WhatsApp reminder`;
 
       const filter = document.getElementById('canteen-filter').value;
-      const filtered = window.appState.students.filter(s => {
+      const filtered = slice.students.filter(s => {
         const w = getStudentCanteenWallet(s);
         if (filter === 'ALL') return true;
         if (filter === 'OWING') return w.balance < 0;
@@ -3194,14 +3521,16 @@
             <td class="py-3 px-4 text-right text-xs whitespace-nowrap">${balBadge}</td>
             <td class="py-3 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
-                ${w.plan === 'Exempt' ? '' : `
+                ${(archived || w.plan === 'Exempt') ? '' : `
                   <button onclick="toggleSingleStudentMeal('${s.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${billedToday ? 'bg-slate-900 text-amber-400' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
                     <i class="fa-solid ${billedToday ? 'fa-check' : 'fa-utensils'} mr-1"></i>${billedToday ? 'Fed Today' : 'Bill Meal'}
                   </button>
                 `}
-                <button onclick="openCanteenTopupModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition cursor-pointer">
-                  + Top Up
-                </button>
+                ${archived ? '' : `
+                  <button onclick="openCanteenTopupModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold transition cursor-pointer">
+                    + Top Up
+                  </button>
+                `}
                 ${w.balance < 0 ? `
                   <button onclick="sendFridayCanteenReminder('${s.id}')" title="Send Friday Canteen Arrears Reminder" class="px-2.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-500 text-white text-[11px] font-bold transition cursor-pointer">
                     <i class="fa-brands fa-whatsapp mr-1"></i>Friday Remind
@@ -3220,11 +3549,13 @@
     function renderClassesDirectory() {
       const grid = document.getElementById('classes-grid');
       if (!grid) return;
+      const slice = getActiveViewSlice();
+      const archived = isReadOnlyArchive();
       const currency = cur();
       const isBursar = !window.isMasterMode && window.appMode === 'bursar';
 
-      grid.innerHTML = window.appState.classes.map(c => {
-        const count = window.appState.students.filter(s => s.className === c.name).length;
+      grid.innerHTML = slice.classes.map(c => {
+        const count = slice.students.filter(s => s.className === c.name).length;
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between">
             <div>
@@ -3247,7 +3578,7 @@
                 </div>
               </div>
             </div>
-            ${isBursar ? '' : `
+            ${(isBursar || archived) ? '' : `
               <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
                 <button onclick="openTeacherModal('${c.name}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
                   <i class="fa-solid fa-pen mr-1"></i> Edit Rate / Teacher
@@ -3260,6 +3591,7 @@
     }
 
     function openTeacherModal(className = null) {
+      if (isReadOnlyArchive()) return;
       if (!window.isMasterMode && window.appMode === 'bursar') {
         showToast('Bursar role cannot edit class fees or teachers.', 'error');
         return;
@@ -3282,6 +3614,7 @@
 
     function saveTeacher(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       const className = document.getElementById('tch-class').value;
       const cls = window.appState.classes.find(c => c.name === className);
       if (!cls) return;
@@ -3314,6 +3647,7 @@
 
     function saveSchoolSettings(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       if (!window.isMasterMode && window.appMode === 'bursar') {
         showToast('Bursar role cannot modify school settings.', 'error');
         return;
@@ -3367,6 +3701,174 @@
     }
 
     // =========================================================================
+    // START NEW TERM / ROLLOVER WIZARD (SNAPSHOT ARCHIVING & ARREARS CARRY-FORWARD)
+    // =========================================================================
+    function openTermRolloverModal() {
+      if (isReadOnlyArchive()) {
+        showToast('Switch back to the Active Term before starting a rollover.', 'error');
+        return;
+      }
+      if (!window.isMasterMode && window.appMode === 'bursar') {
+        showToast('Term Rollover requires School Administrator authorization.', 'error');
+        return;
+      }
+      const p = window.appState.profile;
+      const students = window.appState.students || [];
+      const payments = window.appState.payments || [];
+
+      let totalArrears = 0;
+      students.forEach(s => {
+        const diff = (Number(s.feeDue) || 0) - (Number(s.feePaid) || 0);
+        if (diff > 0) totalArrears += diff;
+      });
+
+      document.getElementById('ro-closing-period-badge').textContent = `${p.academicYear} • ${p.term}`;
+      document.getElementById('ro-summary-pupils').textContent = students.length;
+      document.getElementById('ro-summary-receipts').textContent = payments.length;
+      document.getElementById('ro-summary-arrears').textContent = `${cur()} ${formatMoney(totalArrears)}`;
+
+      // Suggest next term & next year automatically
+      let nextTerm = 'Term 2';
+      let nextYear = p.academicYear;
+      let suggestPromote = false;
+
+      if (p.term === 'Term 1') {
+        nextTerm = 'Term 2';
+      } else if (p.term === 'Term 2') {
+        nextTerm = 'Term 3';
+      } else {
+        nextTerm = 'Term 1';
+        suggestPromote = true;
+        const yearMatch = String(p.academicYear).match(/^(\d{4})\/(\d{4})$/);
+        if (yearMatch) {
+          nextYear = `${Number(yearMatch[1]) + 1}/${Number(yearMatch[2]) + 1}`;
+        }
+      }
+
+      document.getElementById('ro-next-year').value = nextYear;
+      document.getElementById('ro-next-term').value = nextTerm;
+      document.getElementById('ro-carry-arrears').checked = true;
+      document.getElementById('ro-carry-canteen').checked = true;
+      document.getElementById('ro-promote-classes').checked = suggestPromote;
+
+      const pinContainer = document.getElementById('ro-pin-container');
+      const pinInput = document.getElementById('ro-admin-pin');
+      pinInput.value = '';
+      pinContainer.classList.toggle('hidden', window.isMasterMode);
+
+      openModal('term-rollover-modal');
+    }
+
+    function onRolloverNextTermChange() {
+      const nextTerm = document.getElementById('ro-next-term').value;
+      document.getElementById('ro-promote-classes').checked = (nextTerm === 'Term 1');
+    }
+
+    function executeTermRollover(e) {
+      e.preventDefault();
+      if (isReadOnlyArchive()) return;
+      const p = window.appState.profile;
+
+      if (!window.isMasterMode) {
+        const enteredPin = document.getElementById('ro-admin-pin').value.trim();
+        if (enteredPin !== (p.pin || '1234')) {
+          showToast('Incorrect School Admin PIN!', 'error');
+          return;
+        }
+      }
+
+      const nextYear = document.getElementById('ro-next-year').value.trim();
+      const nextTerm = document.getElementById('ro-next-term').value;
+      const carryArrears = document.getElementById('ro-carry-arrears').checked;
+      const carryCanteen = document.getElementById('ro-carry-canteen').checked;
+      const promoteClasses = document.getElementById('ro-promote-classes').checked;
+
+      if (!nextYear) {
+        showToast('Please enter the next academic year.', 'error');
+        return;
+      }
+
+      // 1. Archive immutable snapshot of the closing term
+      if (!Array.isArray(window.appState.archivedTerms)) {
+        window.appState.archivedTerms = [];
+      }
+      const archiveKey = `${p.academicYear.replace(/[^a-z0-9]/gi, '_')}_${p.term.replace(/\s+/g, '_')}_${Date.now()}`;
+      const snapshot = JSON.parse(JSON.stringify({
+        archiveKey,
+        closedAt: new Date().toISOString().split('T')[0],
+        academicYear: p.academicYear,
+        term: p.term,
+        classes: window.appState.classes,
+        students: window.appState.students,
+        payments: window.appState.payments,
+        canteenHolidays: window.appState.canteenHolidays || [],
+        operationsVouchers: window.appState.operationsVouchers || []
+      }));
+      window.appState.archivedTerms.push(snapshot);
+
+      // 2. Transform student records for the new term
+      const classes = window.appState.classes || getDefaultClasses();
+      const nextTermStudents = [];
+      let graduatedCount = 0;
+
+      window.appState.students.forEach(s => {
+        const currentClassIdx = classes.findIndex(c => c.name === s.className);
+        let targetClassObj = currentClassIdx !== -1 ? classes[currentClassIdx] : classes[0];
+
+        if (promoteClasses) {
+          if (currentClassIdx !== -1 && currentClassIdx === classes.length - 1) {
+            graduatedCount++;
+            return; // Final grade graduates to Alumni
+          } else if (currentClassIdx !== -1 && currentClassIdx + 1 < classes.length) {
+            targetClassObj = classes[currentClassIdx + 1];
+          }
+        }
+
+        const closingBalance = (Number(s.feeDue) || 0) - (Number(s.feePaid) || 0);
+        const carriedArrears = (carryArrears && closingBalance > 0) ? closingBalance : 0;
+        const openingCredit = (carryArrears && closingBalance < 0) ? Math.abs(closingBalance) : 0;
+
+        const newTuition = Number(targetClassObj?.defaultFee) || 0;
+        const newTotalBill = newTuition + carriedArrears;
+
+        const w = getStudentCanteenWallet(s);
+        const carriedCanteenCredit = carryCanteen ? w.balance : 0;
+
+        nextTermStudents.push({
+          ...s,
+          className: targetClassObj ? targetClassObj.name : s.className,
+          feeBreakdown: {
+            tuition: newTuition,
+            books: 0,
+            uniform: 0,
+            toiletries: 0,
+            other: 0,
+            arrears: carriedArrears
+          },
+          feeDue: newTotalBill,
+          feePaid: openingCredit,
+          canteenPaid: carriedCanteenCredit,
+          canteenDaysBilled: []
+        });
+      });
+
+      // 3. Reset termly ledgers and advance active profile period
+      window.appState.students = nextTermStudents;
+      window.appState.payments = [];
+      window.appState.canteenHolidays = [];
+      window.appState.operationsVouchers = [];
+      p.academicYear = nextYear;
+      p.term = nextTerm;
+      window.selectedPeriodKey = 'ACTIVE';
+
+      closeModal('term-rollover-modal');
+      persistSchoolState();
+
+      const gradMsg = graduatedCount > 0 ? ` (${graduatedCount} final-year pupil(s) graduated)` : '';
+      showToast(`Closed & archived previous term! Launched ${nextYear} • ${nextTerm}${gradMsg}.`);
+    }
+
+    // =========================================================================
     // EXCEL (.XLSX), CSV & JSON BACKUP / RESET
     // =========================================================================
     function exportMasterExcel() {
@@ -3376,14 +3878,16 @@
           return;
         }
         const p = window.appState.profile;
+        const slice = getActiveViewSlice();
         const currency = cur();
         const wb = XLSX.utils.book_new();
 
-        const studentRows = window.appState.students.map(s => {
+        const studentRows = slice.students.map(s => {
           const st = getFeeStatus(s);
           const b = getStudentFeeBreakdown(s);
           const w = getStudentCanteenWallet(s);
           return {
+            'Academic Period': slice.periodLabel,
             'Student ID': s.id,
             'Full Name': s.name,
             'Gender': s.gender,
@@ -3392,6 +3896,7 @@
             'Guardian Name': s.guardian,
             'Guardian Phone': s.phone,
             'Admission Date': s.admissionDate,
+            [`Prev. Arrears (${currency})`]: b.arrears,
             [`Tuition (${currency})`]: b.tuition,
             [`Books/Stationery (${currency})`]: b.books,
             [`Uniforms (${currency})`]: b.uniform,
@@ -3409,7 +3914,8 @@
         });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(studentRows), 'Student Registry');
 
-        const paymentRows = window.appState.payments.map(pay => ({
+        const paymentRows = slice.payments.map(pay => ({
+          'Academic Period': slice.periodLabel,
           'Receipt Number': pay.receiptNo,
           'Date': pay.date,
           'Student ID': pay.studentId,
@@ -3422,16 +3928,16 @@
         }));
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paymentRows), 'Fee Payment Ledger');
 
-        const classRows = window.appState.classes.map(c => ({
+        const classRows = slice.classes.map(c => ({
           'Class / Grade': c.name,
           [`Standard Term Fee (${currency})`]: Number(c.defaultFee),
           'Assigned Form Teacher': c.teacherName,
           'Teacher Phone': c.phone,
-          'Enrolled Pupils': window.appState.students.filter(s => s.className === c.name).length
+          'Enrolled Pupils': slice.students.filter(s => s.className === c.name).length
         }));
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(classRows), 'Classes & Teachers');
 
-        const opsRows = (window.appState.operationsVouchers || []).map(v => ({
+        const opsRows = (slice.operationsVouchers || []).map(v => ({
           'Voucher Number': v.voucherNo,
           'Date': v.date,
           'Type': v.type,
@@ -3446,7 +3952,8 @@
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(opsRows), 'Operations & Approvals');
 
         const safeSlug = p.id.replace(/[^a-z0-9-]/gi, '_');
-        XLSX.writeFile(wb, `${safeSlug}_Registry_${new Date().toISOString().split('T')[0]}.xlsx`);
+        const safePeriod = slice.periodLabel.replace(/[^a-z0-9]/gi, '_');
+        XLSX.writeFile(wb, `${safeSlug}_${safePeriod}_${new Date().toISOString().split('T')[0]}.xlsx`);
         showToast('Multi-sheet Excel workbook exported!');
       } catch (err) {
         exportStudentsCSV();
@@ -3454,12 +3961,13 @@
     }
 
     function exportStudentsCSV() {
+      const slice = getActiveViewSlice();
       const currency = cur();
-      const headers = ['Student ID', 'Full Name', 'Gender', 'DOB', 'Class', 'Guardian', 'Phone', 'Admission Date', `Fee Due (${currency})`, `Paid (${currency})`, `Balance (${currency})`, 'Status', 'Canteen Plan', `Canteen Balance (${currency})`];
-      const rows = window.appState.students.map(s => {
+      const headers = ['Period', 'Student ID', 'Full Name', 'Gender', 'DOB', 'Class', 'Guardian', 'Phone', 'Admission Date', `Fee Due (${currency})`, `Paid (${currency})`, `Balance (${currency})`, 'Status', 'Canteen Plan', `Canteen Balance (${currency})`];
+      const rows = slice.students.map(s => {
         const st = getFeeStatus(s);
         const w = getStudentCanteenWallet(s);
-        return [s.id, `"${s.name}"`, s.gender, s.dob, `"${s.className}"`, `"${s.guardian}"`, `"${s.phone}"`, s.admissionDate, s.feeDue, s.feePaid, st.balance, st.label, w.plan, w.balance].join(',');
+        return [`"${slice.periodLabel}"`, s.id, `"${s.name}"`, s.gender, s.dob, `"${s.className}"`, `"${s.guardian}"`, `"${s.phone}"`, s.admissionDate, s.feeDue, s.feePaid, st.balance, st.label, w.plan, w.balance].join(',');
       });
       const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
       const link = document.createElement('a');
@@ -3559,6 +4067,7 @@
     }
 
     function openBulkImportModal() {
+      if (isReadOnlyArchive()) return;
       if (!window.isMasterMode && window.appMode === 'bursar') {
         showToast('Bulk Student Import requires School Administrator authorization.', 'error');
         return;
@@ -3654,7 +4163,7 @@
               canteenDailyRate: canteenPlan === 'Exempt' ? 0 : 15,
               canteenPaid: Number(row['Canteen Credit Paid']) || 0,
               canteenDaysBilled: [],
-              feeBreakdown: { tuition, books, uniform, toiletries, other },
+              feeBreakdown: { tuition, books, uniform, toiletries, other, arrears: 0 },
               feeDue: totalDue,
               feePaid
             });
@@ -3689,7 +4198,7 @@
     }
 
     function commitSmartBulkImport() {
-      if (pendingSmartImportRows.length === 0) return;
+      if (isReadOnlyArchive() || pendingSmartImportRows.length === 0) return;
       const count = pendingSmartImportRows.length;
 
       pendingSmartImportRows.forEach(stu => {
@@ -3727,6 +4236,7 @@
     }
 
     function restoreJSONBackup(event) {
+      if (isReadOnlyArchive()) return;
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -3739,6 +4249,7 @@
             if (Array.isArray(parsed.classes)) window.appState.classes = parsed.classes;
             if (Array.isArray(parsed.canteenHolidays)) window.appState.canteenHolidays = parsed.canteenHolidays;
             if (Array.isArray(parsed.operationsVouchers)) window.appState.operationsVouchers = parsed.operationsVouchers;
+            if (Array.isArray(parsed.archivedTerms)) window.appState.archivedTerms = parsed.archivedTerms;
             persistSchoolState();
             showToast('School records restored from JSON!');
           } else {
@@ -3752,6 +4263,7 @@
     }
 
     function openConfirmModal(actionType) {
+      if (isReadOnlyArchive()) return;
       if (actionType === 'seed') {
         requestProtectedConfirmation(
           'Load Sample Student Records?',
@@ -3769,14 +4281,14 @@
       } else {
         requestProtectedConfirmation(
           'Clear All Records for This School?',
-          `Erase all students and fee receipts for ${window.appState.profile.name} to start fresh?`,
+          `Erase all active students and fee receipts for ${window.appState.profile.name} to start fresh?`,
           () => {
             window.appState.students = [];
             window.appState.payments = [];
             window.appState.canteenHolidays = [];
             window.appState.operationsVouchers = [];
             persistSchoolState();
-            showToast('All student and fee records cleared.');
+            showToast('All active student and fee records cleared.');
           }
         );
       }
@@ -3786,13 +4298,11 @@
     // OPERATIONS, EXPENDITURE, INVENTORY & 4-TIER APPROVAL WORKFLOW
     // =========================================================================
     function getOperationsVouchers() {
-      if (!Array.isArray(window.appState.operationsVouchers)) {
-        window.appState.operationsVouchers = [];
-      }
-      return window.appState.operationsVouchers;
+      return getActiveViewSlice().operationsVouchers;
     }
 
     function openOpsVoucherModal(defaultType = 'Expenditure') {
+      if (isReadOnlyArchive()) return;
       document.getElementById('ops-type').value = defaultType;
       document.getElementById('ops-date').value = new Date().toISOString().split('T')[0];
       document.getElementById('ops-amount').value = '';
@@ -3829,6 +4339,7 @@
 
     function submitOpsVoucher(e) {
       e.preventDefault();
+      if (isReadOnlyArchive()) return;
       const type = document.getElementById('ops-type').value;
       const module = document.getElementById('ops-module').value;
       const initiator = document.getElementById('ops-initiator').value;
@@ -3855,7 +4366,8 @@
         studentName = stu.name;
       }
 
-      const list = getOperationsVouchers();
+      if (!Array.isArray(window.appState.operationsVouchers)) window.appState.operationsVouchers = [];
+      const list = window.appState.operationsVouchers;
       const yr = new Date().getFullYear();
       const voucherNo = `VCH-${yr}-${String(list.length + 1).padStart(3, '0')}`;
 
@@ -3880,7 +4392,8 @@
     }
 
     function advanceVoucherStage(voucherNo, action) {
-      const list = getOperationsVouchers();
+      if (isReadOnlyArchive()) return;
+      const list = window.appState.operationsVouchers || [];
       const v = list.find(item => item.voucherNo === voucherNo);
       if (!v) return;
 
@@ -3944,6 +4457,7 @@
     function renderOperationsTab() {
       const tbody = document.getElementById('ops-table-body');
       if (!tbody) return;
+      const archived = isReadOnlyArchive();
       const currency = cur();
       const vouchers = getOperationsVouchers();
       const isBursar = !window.isMasterMode && window.appMode === 'bursar';
@@ -4000,7 +4514,9 @@
         else if (v.status.startsWith('Verified')) stageBadge = 'bg-sky-50 text-sky-800 border-sky-200';
 
         let actionsHTML = '';
-        if (v.status === 'Pending Tier 2 (Headteacher)') {
+        if (archived) {
+          actionsHTML = `<span class="text-[11px] font-semibold text-slate-500">${v.approvedBy || v.status}</span>`;
+        } else if (v.status === 'Pending Tier 2 (Headteacher)') {
           actionsHTML = isBursar
             ? `<span class="text-[11px] font-semibold text-slate-400 italic">Awaiting Headteacher</span>`
             : `<button onclick="advanceVoucherStage('${v.voucherNo}', 'verify_tier2')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer">Verify (Tier 2)</button>
